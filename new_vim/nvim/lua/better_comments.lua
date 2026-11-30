@@ -20,6 +20,7 @@ local COLORS = {
   BetterCommentHighlight = { fg = "#7bd88f" },
   BetterCommentTodo = { fg = "#fce566", bold = true },
   BetterCommentStrike = { fg = "#69676c", strikethrough = true },
+  BetterCommentDocTag = { fg = "#6a6b3f" }, -- @param / @req / @UNKNOWN in a doc comment: the same olive as Android Studio's doc tag
 }
 local SYMBOL = { ["!"] = "BetterCommentAlert", ["?"] = "BetterCommentQuery", ["*"] = "BetterCommentHighlight" }
 local DEFAULT_LEADERS = { "//", "#", "--", ";", '"', "%", "<!--", "/*" }
@@ -125,6 +126,30 @@ function M.scan(buf, row, line)
   return out
 end
 
+--- Doc tags (@param, @return, @req:, {@link X}) in a /** */ block or a /// line: one mark per tag, like Android Studio's doc-tag colour.
+function M.doc_tags(buf, row, line)
+  line = line or vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1]
+  if not line or #line > 2000 or not line:find("@", 1, true) then return {} end
+  local out = {}
+  local lead_s, lead_e = line:find("^%s*/?%*+%s*")
+  if not lead_s then lead_s, lead_e = line:find("^%s*///?!?%s*") end
+  local function accept(col)
+    local ic = in_comment(buf, row, col)
+    if ic == nil then return in_block_guess(buf, row) or (line:find("^%s*/%*%*") ~= nil) end
+    return ic
+  end
+  if lead_s and line:sub(lead_e + 1, lead_e + 1) == "@" and accept(lead_e) then
+    local tag = line:match("^@[%w_]+", lead_e + 1)
+    if tag then out[#out + 1] = { col = lead_e, end_col = lead_e + #tag, group = "BetterCommentDocTag" } end
+  end
+  if lead_s then
+    for pos, tag in line:gmatch("(){(@[%w_]+)") do -- inline {@link X}
+      if accept(pos) then out[#out + 1] = { col = pos, end_col = pos + #tag, group = "BetterCommentDocTag" } end
+    end
+  end
+  return out
+end
+
 local enabled = true
 function M.setup()
   M.colors()
@@ -134,7 +159,9 @@ function M.setup()
       return enabled and vim.bo[buf].buftype == "" and vim.bo[buf].filetype ~= ""
     end,
     on_line = function(_, _, buf, row)
-      for _, m in ipairs(M.scan(buf, row)) do
+      local marks = M.scan(buf, row)
+      for _, m in ipairs(M.doc_tags(buf, row)) do marks[#marks + 1] = m end
+      for _, m in ipairs(marks) do
         pcall(vim.api.nvim_buf_set_extmark, buf, ns, row, m.col, {
           end_col = m.end_col, hl_group = m.group, priority = 4000, ephemeral = true,
         })

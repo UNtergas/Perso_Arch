@@ -1585,6 +1585,11 @@ require("lazy").setup({
         nnoremap <silent> <C-S-Up> :<C-u>call VMAddAtEdge(-1)<CR>
       ]])
     end,
+    config = function()
+      -- Ctrl-d: the first press only selects the word under the cursor (visual mode); the second press (in visual mode) is VM's own
+      -- Ctrl-d: it starts the multiple cursors from that selection, further presses add the next match.
+      vim.keymap.set("n", "<C-d>", "viw", { desc = "Select word under cursor" })
+    end,
   },
   {
     "jake-stewart/multicursor.nvim",
@@ -2167,7 +2172,9 @@ vim.api.nvim_create_autocmd("FileType", {
       local view = vim.api.nvim_get_current_buf()
       vim.bo[view].bufhidden = "wipe"
       vim.bo[view].buflisted = false -- keep it out of the buffer switcher: picking a wiped glow view re-runs it as a new terminal
-      vim.fn.jobstart({ "glow", "-s", "light", "-w", tostring(width), file }, {
+      local style = vim.fn.expand("~/.config/glow/tender.json") -- the tender style (new_zsh/glow/tender.json); plain dark if it is missing
+      if vim.fn.filereadable(style) == 0 then style = "dark" end
+      vim.fn.jobstart({ "glow", "-s", style, "-w", tostring(width), file }, {
         term = true,
         on_exit = function()
           vim.schedule(function()
@@ -2238,6 +2245,27 @@ do
       if #recent > 12 then table.remove(recent, 1) end
     end
   end)
+  -- vim-visual-multi sets buffer-local insert maps (<CR>, <Tab> ...) and unmaps them when it ends, which also deletes blink.cmp's own buffer
+  -- maps on the same keys (blink only applies its maps once per buffer): afterwards Enter was a plain newline, not "accept". Put blink's
+  -- maps back when the multiple cursors end.
+  vim.api.nvim_create_autocmd("User", {
+    pattern = "visual_multi_exit",
+    callback = function(ev)
+      local buf = vim.api.nvim_get_current_buf()
+      vim.schedule(function()
+        if not vim.api.nvim_buf_is_valid(buf) or vim.api.nvim_get_current_buf() ~= buf then return end
+        local ok, err = pcall(function()
+          local apply = require("blink.cmp.keymap.apply")
+          for _, m in ipairs(vim.api.nvim_buf_get_keymap(buf, "i")) do
+            if m.desc and vim.startswith(m.desc, apply.DESC_PREFIX) then pcall(vim.api.nvim_buf_del_keymap, buf, "i", m.lhs) end
+          end
+          local keymap = require("blink.cmp.keymap")
+          apply.keymap_to_current_buffer(keymap.get_mappings(require("blink.cmp.config").keymap, "default"))
+        end)
+        if not ok then vim.notify("blink maps not restored after multi-cursor: " .. tostring(err), vim.log.levels.WARN) end
+      end)
+    end,
+  })
   vim.api.nvim_create_autocmd("User", {
     pattern = "visual_multi_start",
     callback = function()
