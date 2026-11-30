@@ -377,30 +377,8 @@ require("lazy").setup({
           set(0, "PmenuSel", { fg = "#1b1a1a", bg = "#b8c665" }) -- selected completion item: the toned-down green, dark text
           set(0, "Removed", { fg = "#f43753" })
           set(0, "NoiceCmdlinePopupBorder", { fg = "#73cef4" })
-          -- strings green; imports, decorators (@Put) and other preprocessor-like groups yellow (tender has them the other way round); the green is #b8c665, less bright than tender's #c9d05c: swap the two colours on the string / import groups only
-          local todo = {}
-          for name in pairs(vim.api.nvim_get_hl(0, {})) do
-            if name == "String" or name == "Include" or name:find("^@string") or name:find("^@keyword%.import")
-              or name == "PreProc" or name == "Macro" or name == "Define" or name == "PreCondit" or name == "@attribute" or name:find("^@function%.macro")
-              or name:find("^@lsp%.type%.macro") or name:find("^@lsp%.type%.decorator") or name:find("^@keyword%.directive") then
-              local h = vim.api.nvim_get_hl(0, { name = name, link = false })
-              if h.fg == 0xd3b987 then h.fg = 0x59e375; todo[name] = h -- strings: #59E375
-              elseif h.fg == 0xc9d05c then h.fg = 0xd3b987; todo[name] = h end
-            end
-          end
-          -- every other tender-green syntax group (if / else, js* / css* legacy groups ...) goes yellow too; git, diff, UI and string groups stay green
-          for name in pairs(vim.api.nvim_get_hl(0, {})) do
-            local h = vim.api.nvim_get_hl(0, { name = name, link = false })
-            if not todo[name] and h.fg == 0xc9d05c then
-              local keep = name:find("^Added") or name:lower():find("add") or name:lower():find("plus") or name:find("^Nvim")
-                or name:find("^Fugitive") or name:find("^gitcommit") or name:find("^Harp") or name:find("^NERD") or name:find("^Pmenu")
-                or name:find("^Saga") or name:find("^plug") or name:find("^help") or name:find("^markdown") or name == "Question"
-                or name:find("^PreInsert") or name:lower():find("string")
-              h.fg = keep and 0xb8c665 or 0xd3b987 -- syntax groups yellow; git, diff, UI and string groups the toned-down green
-              todo[name] = h
-            end
-          end
-          for name, h in pairs(todo) do set(0, name, h) end -- read everything first, so a group linked to another is not swapped twice
+          -- strings and imports/decorators/if-else keep tender's own colours (strings #d3b987 yellow, keywords/imports/@decorators #c9d05c green)
+          -- strings #d3b987 and every green (if / else, imports, decorators ...) keep tender's own colours (green #c9d05c)
           -- background: tender #282828 -> DMS/terminal/tmux surface #1b1a1a (every group that uses it, so floats/signs/winbar match)
           for name in pairs(vim.api.nvim_get_hl(0, {})) do
             local h = vim.api.nvim_get_hl(0, { name = name, link = false })
@@ -2010,6 +1988,7 @@ map("n", "<leader>gm", "<cmd>DiffviewOpen<cr>", { desc = "Merge tool (3-way)" })
 map("n", "<leader>gq", "<cmd>DiffviewClose<cr>", { desc = "Close merge tool" })
 map("n", "]x", "<cmd>GitConflictNextConflict<cr>", { desc = "Next conflict" })
 map("n", "[x", "<cmd>GitConflictPrevConflict<cr>", { desc = "Prev conflict" })
+map("n", "[u", function() require("treesitter-context").go_to_context(vim.v.count1) end, { desc = "Jump to sticky context (count = levels up)" })
 map("n", "<leader>go", "<cmd>GitConflictChooseOurs<cr>", { desc = "Conflict: keep ours" })
 map("n", "<leader>gt", "<cmd>GitConflictChooseTheirs<cr>", { desc = "Conflict: keep theirs" })
 map("n", "<leader>gb", "<cmd>GitConflictChooseBoth<cr>", { desc = "Conflict: keep both" })
