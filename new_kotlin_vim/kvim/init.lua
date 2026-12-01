@@ -2190,6 +2190,23 @@ do
       end)
     end,
   })
+  -- While the multiple cursors run, vim-visual-multi's own buffer <CR> (a newline at every cursor) replaces blink's, so Enter on a selected
+  -- suggestion did not complete it. Enter now accepts the selected suggestion first (the edit is copied to every cursor), else it is
+  -- VM's Enter. VM removes its buffer maps, this one included, when it ends.
+  vim.api.nvim_create_autocmd("User", {
+    pattern = "visual_multi_start",
+    callback = function()
+      local buf = vim.api.nvim_get_current_buf()
+      vim.schedule(function()
+        if not vim.api.nvim_buf_is_valid(buf) then return end
+        vim.keymap.set("i", "<CR>", function()
+          local ok, cmp = pcall(require, "blink.cmp")
+          if ok and cmp.is_menu_visible() and cmp.accept() then return end
+          vim.api.nvim_feedkeys(vim.keycode("<Plug>(VM-I-Return)"), "m", false)
+        end, { buffer = buf, nowait = true, desc = "VM: accept the suggestion, else newline at every cursor" })
+      end)
+    end,
+  })
   vim.api.nvim_create_autocmd("User", {
     pattern = "visual_multi_start",
     callback = function()

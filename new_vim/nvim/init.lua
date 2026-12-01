@@ -1517,7 +1517,13 @@ require("lazy").setup({
                   local pct = cur == 1 and "Top" or (cur == total and "Bot" or math.floor(cur / total * 100) .. "%%") -- %% : a lone % would be read as a statusline item
                   return string.format("%d:%d | %s", cur, vim.fn.col("."), pct)
                 end,
-                color = { fg = "#1b1a1a", bg = "#8fabc4", gui = "bold" },
+                -- same colour as the mode block on the left: it follows the mode (normal / insert / visual / replace / command)
+                color = function()
+                  if vim.g.resize_mode then return { fg = "#1b1a1a", bg = "#eab06e", gui = "bold" } end
+                  local m = vim.fn.mode():sub(1, 1)
+                  local key = ({ i = "insert", v = "visual", V = "visual", ["\22"] = "visual", s = "visual", S = "visual", R = "replace", c = "command" })[m] or "normal"
+                  return _G.mode_a[key]
+                end,
               }),
             }
           end)(),
@@ -2263,6 +2269,23 @@ do
           apply.keymap_to_current_buffer(keymap.get_mappings(require("blink.cmp.config").keymap, "default"))
         end)
         if not ok then vim.notify("blink maps not restored after multi-cursor: " .. tostring(err), vim.log.levels.WARN) end
+      end)
+    end,
+  })
+  -- While the multiple cursors run, vim-visual-multi's own buffer <CR> (a newline at every cursor) replaces blink's, so Enter on a selected
+  -- suggestion did not complete it. Enter now accepts the selected suggestion first (the edit is copied to every cursor), else it is
+  -- VM's Enter. VM removes its buffer maps, this one included, when it ends.
+  vim.api.nvim_create_autocmd("User", {
+    pattern = "visual_multi_start",
+    callback = function()
+      local buf = vim.api.nvim_get_current_buf()
+      vim.schedule(function()
+        if not vim.api.nvim_buf_is_valid(buf) then return end
+        vim.keymap.set("i", "<CR>", function()
+          local ok, cmp = pcall(require, "blink.cmp")
+          if ok and cmp.is_menu_visible() and cmp.accept() then return end
+          vim.api.nvim_feedkeys(vim.keycode("<Plug>(VM-I-Return)"), "m", false)
+        end, { buffer = buf, nowait = true, desc = "VM: accept the suggestion, else newline at every cursor" })
       end)
     end,
   })
