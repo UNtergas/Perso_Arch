@@ -90,6 +90,7 @@ vim.api.nvim_create_autocmd("FileType", { -- a picked size also applies to files
 })
 vim.keymap.set("n", "<leader>ti", function() _G.indent_choose() end, { desc = "Indent size (spaces / tabs)" })
 vim.keymap.set("n", "<leader>tc", function() vim.o.cmdheight = vim.o.cmdheight == 0 and 1 or 0 end, { desc = "Command-line row on / off" })
+vim.keymap.set("n", "<leader>tr", function() vim.o.relativenumber = not vim.o.relativenumber end, { desc = "Relative line numbers on / off" })
 -- SPC t b: git blame of the current line, as a gray note at the end of the line (author, date, message); again to hide it
 vim.keymap.set("n", "<leader>tb", function()
   require("gitsigns").toggle_current_line_blame()
@@ -1114,7 +1115,7 @@ require("lazy").setup({
   {
     "j-morano/buffer_manager.nvim",
     dependencies = { "nvim-lua/plenary.nvim" },
-    opts = { short_file_names = true }, -- no order_buffers: the list keeps its order (new buffers go to the end), you reorder it by hand
+    opts = { short_file_names = true, show_depth = false }, -- no order_buffers: the list keeps its order (new buffers go to the end), you reorder it by hand
   },
 
   -- Indent guides: light gray everywhere; only the guide of the block the cursor is in gets its level colour
@@ -2603,6 +2604,46 @@ local function keys_block(fill)
     .. (left ~= "" and "%#BufKeysRec#" .. left or "") .. "%#BufKeysDim#" .. table.concat(dim):gsub("%%", "%%%%")
     .. "%#BufKeysPend#" .. pending:gsub("%%", "%%%%") .. "%#BufKeysDim#" .. pad .. " %#BufKeysArrow#\u{e0b0}%#BufTabFill#"
 end
+-- file icons in the Buffer manager menu (SPC , / C-b): inline virtual text drawn from each line's current text and redrawn after every
+-- change (dd, p, edits), so they follow the lines; the text of the lines (what the plugin reads back) is not changed.
+do
+  local ns_icons = vim.api.nvim_create_namespace("buffer_manager_icons")
+  local icon_hl = {}
+  local function draw(buf)
+    if not vim.api.nvim_buf_is_valid(buf) then return end
+    local ok, devicons = pcall(require, "nvim-web-devicons")
+    if not ok then return end
+    vim.api.nvim_buf_clear_namespace(buf, ns_icons, 0, -1)
+    for row, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+      local name = line:gsub("^%d+|", ""):match("([^/]+)$") -- drop the "3|" depth prefix, keep the file name
+      if name and name ~= "" then
+        local icon, color = devicons.get_icon_color(name, vim.fn.fnamemodify(name, ":e"), { default = true })
+        if icon then
+          local group = "BufMenuIcon" .. (color or ""):gsub("#", "")
+          if not icon_hl[group] then
+            icon_hl[group] = true
+            vim.api.nvim_set_hl(0, group, { fg = color, bg = vim.api.nvim_get_hl(0, { name = "NormalFloat", link = false }).bg })
+          end
+          vim.api.nvim_buf_set_extmark(buf, ns_icons, row - 1, 0, { virt_text = { { icon .. " ", group } }, virt_text_pos = "inline" })
+        end
+      end
+    end
+  end
+  vim.api.nvim_create_autocmd("FileType", {
+    pattern = "buffer_manager",
+    callback = function(ev)
+      vim.schedule(function()
+        draw(ev.buf) -- the plugin fills the lines right after setting the filetype
+        -- the tab numbers: a readable blue (the colour of the statusline's normal-mode block), the current line's number brighter and bold
+        vim.api.nvim_set_hl(0, "BufMenuNr", { fg = "#8fabc4" })
+        vim.api.nvim_set_hl(0, "BufMenuNrSel", { fg = "#b3deef", bold = true })
+        local win = vim.fn.bufwinid(ev.buf)
+        if win ~= -1 then vim.wo[win].winhighlight = "LineNr:BufMenuNr,CursorLineNr:BufMenuNrSel" end
+      end)
+      vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, { buffer = ev.buf, callback = function() draw(ev.buf) end })
+    end,
+  })
+end
 function _G.buffer_tabline()
   local ok, ui = pcall(require, "buffer_manager.ui")
   if not ok then return "" end
@@ -2685,7 +2726,12 @@ vim.api.nvim_create_autocmd({ "BufEnter", "BufAdd", "BufDelete", "BufWipeout", "
   callback = function() vim.schedule(function() vim.cmd.redrawtabline() end) end,
 })
 vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, { callback = function() vim.schedule(function() vim.cmd.redrawtabline() end) end }) -- the logo colour
-vim.opt.showtabline = 2
+vim.opt.showtabline = 0 -- hidden by default; SPC t t shows it
+-- SPC t t: hide / show the whole top row (logo, keys, tabs, harpoon slots); the content is kept, only the row is turned off
+map("n", "<leader>tt", function()
+  vim.o.showtabline = vim.o.showtabline == 0 and 2 or 0
+  vim.cmd.redraw()
+end, { desc = "Toggle the tab row" })
 vim.opt.tabline = "%{%v:lua.buffer_tabline()%}"
 
 -- cowboy: after LIMIT hjkl/arrow/+/- presses in a row (each less than GAP ms after the previous one, no count), the key is
