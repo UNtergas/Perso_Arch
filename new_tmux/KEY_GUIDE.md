@@ -106,6 +106,7 @@ Divider: only the half of the divider next to the active pane is dark, and the n
 | `N` | New window in the current directory. A floating name dialog opens first (Enter on an empty name keeps the automatic name, Esc cancels) |
 | `o` | Previous window |
 | `p` | Next window |
+| `<` / `>` | Move this window one place left / right in the window list (swaps with its neighbour, you stay on it). Repeatable without the prefix: `Alt-e < < <`. Does nothing at the ends |
 | `1`..`9` | Jump to the pane with that number (the same numbers `q` shows) |
 | `e` or `Alt-e` again, then `1`..`9` | Jump to window by number (`Alt-e e 3`, or `Alt-e Alt-e 3` without releasing Alt): a small "go to window" dialog like `N` and `&`, any other key closes it |
 | `,` | Rename window in a popup (current name prefilled) |
