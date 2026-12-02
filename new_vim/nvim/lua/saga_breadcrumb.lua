@@ -6,7 +6,7 @@ local api = vim.api
 local expression = "%!v:lua.saga_breadcrumb()"
 
 local function eligible(win, buf)
-  if api.nvim_win_get_config(win).relative ~= "" then return false end
+  if api.nvim_win_get_config(win).relative ~= "" and not vim.w[win].preview_winbar then return false end -- the buffer list preview float has one
   local name = api.nvim_buf_get_name(buf)
   if name == "" then return false end
   if vim.bo[buf].buftype == "" then return vim.bo[buf].filetype ~= "oil" end

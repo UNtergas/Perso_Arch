@@ -1774,7 +1774,7 @@ map({ "n", "v" }, "<C-n>", function()
   if vim.bo.modified then return vim.notify("Oil has unsaved changes: :w to apply, u to undo", vim.log.levels.WARN) end
   require("oil").close()
 end, { desc = "Toggle Oil" })
-map({ "n", "v" }, "<C-b>", function() require("buffer_manager.ui").toggle_quick_menu() end, { desc = "Switch buffer" })
+map({ "n", "v" }, "<C-b>", function() require("buffer_menu").toggle() end, { desc = "Switch buffer" })
 
 -- scroll: <C-d>/<C-f>/<C-b> are taken above, so the native scrolls live on other keys
 -- (normal! ignores mappings, so it reaches the built-in <C-d>/<C-u>).
@@ -1950,7 +1950,7 @@ map("n", "<C-w>-", "<cmd>rightbelow split<cr>", { desc = "Split stacked" })
 -- leader (SPC) maps, Doom style
 map("n", "<leader><leader>", tb("find_files"), { desc = "Find file in project" })
 map("n", "<leader>.", tb("find_files", { hidden = true }), { desc = "Find any file" })
-map("n", "<leader>,", function() require("buffer_manager.ui").toggle_quick_menu() end, { desc = "Switch buffer" })
+map("n", "<leader>,", function() require("buffer_menu").toggle() end, { desc = "Switch buffer" })
 map("n", "<leader>:", tb("commands"), { desc = "Command palette" })
 map("n", "<leader>ss", tb("current_buffer_fuzzy_find"), { desc = "Search lines in buffer" })
 map("n", "<leader>sp", tb("live_grep"), { desc = "Search project" })
@@ -1959,7 +1959,7 @@ map("n", "<leader>sw", function()
   require("telescope.builtin").live_grep({ default_text = "\\b" .. word .. "\\b", prompt_title = "Whole word: " .. word })
 end, { desc = "Search word under cursor (whole word)" })
 map("n", "<leader>su", "<cmd>UndotreeToggle<cr>", { desc = "Undo tree" })
-map("n", "<leader>bb", function() require("buffer_manager.ui").toggle_quick_menu() end, { desc = "Switch buffer" })
+map("n", "<leader>bb", function() require("buffer_menu").toggle() end, { desc = "Switch buffer" })
 for i = 1, 9 do
   map("n", "<leader>" .. i, function() require("buffer_manager.ui").nav_file(i) end, { desc = "Tab " .. i })
 end
