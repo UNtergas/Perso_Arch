@@ -10,7 +10,15 @@
 # - nothing at all if you are already looking at that window and its pane is visible (zoomed away / squeezed by c, C = not)
 kind=${1:-done} label=${2:-Claude}
 [ -n "$TMUX_PANE" ] || exit 0
-[ -t 0 ] || cat >/dev/null 2>&1   # drain the hook's JSON from stdin
+payload=
+[ -t 0 ] || payload=$(cat 2>/dev/null)   # the hook's JSON from stdin
+# Claude Code sends the Notification hook again ~60 s after it finished, when the prompt has been idle ("Claude is waiting for your
+# input", notification_type idle_prompt): that is the second ping after every "finished". The Stop hook already told you; only
+# real questions (permission, dialogs) are "wait".
+if [ "$kind" = wait ]; then
+  printf '%s\n' "$payload" > "$HOME/.tmux/last-wait-payload" 2>/dev/null # for checking what Claude sent (safe to delete)
+  case "$payload" in *'"notification_type":"idle_prompt"'*|*'"notification_type": "idle_prompt"'*|*"waiting for your input"*) exit 0 ;; esac
+fi
 
 IFS='|' read -r wid wname sname zoomed pact pw ph < <(tmux display-message -p -t "$TMUX_PANE" \
   '#{window_id}|#{window_name}|#{session_name}|#{window_zoomed_flag}|#{pane_active}|#{pane_width}|#{pane_height}')
