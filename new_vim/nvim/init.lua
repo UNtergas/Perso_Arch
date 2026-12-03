@@ -1495,7 +1495,7 @@ require("lazy").setup({
               if vim.bo.filetype == "oil" then return (name:gsub("^oil://", "")) end
               if vim.bo.buftype ~= "" then return vim.fn.expand("%:t") end
               return vim.fn.fnamemodify(name, ":p")
-            end, color = { fg = "#b8b1a6", bg = "#35312d" }, separator = { right = "\u{e0b0}" } }, -- the colours the utf-8 block had
+            end, color = { fg = "#e6e0d4", bg = "#35312d" }, separator = { right = "\u{e0b0}" } }, -- the colours the utf-8 block had
             function() return vim.trim(_G.flags_status()) end,
           },
           -- right side: macro / search keep the bar colour, then one coloured block per item with a left arrow, fading from light to
