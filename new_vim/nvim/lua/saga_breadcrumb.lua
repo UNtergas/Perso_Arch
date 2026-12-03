@@ -123,7 +123,8 @@ function M.install(buf)
   for _, win in ipairs(api.nvim_list_wins()) do
     local b = api.nvim_win_get_buf(win)
     if not buf or b == buf then
-      if eligible(win, b) and not vim.w[win].saga_breadcrumb_hidden then
+      -- the winbar is gone (incline draws the bar now, lua/incline_bar.lua); only the buffer list's preview float still has one
+      if eligible(win, b) and vim.w[win].preview_winbar then
         vim.wo[win].winbar = expression
       elseif vim.wo[win].winbar == expression then
         vim.wo[win].winbar = ""

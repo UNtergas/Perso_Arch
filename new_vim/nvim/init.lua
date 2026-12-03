@@ -1488,11 +1488,14 @@ require("lazy").setup({
             },
           },
           lualine_c = {
-            -- terminal / help / quickfix / Oil have no winbar, so the statusline names them
-            function()
-              if _G.githist_label(vim.api.nvim_buf_get_name(0)) then return "" end
-              return vim.bo.buftype ~= "" and vim.fn.expand("%:t") or "" -- Oil's folder is in its winbar
-            end,
+            -- the full path of the current file, plain text (terminal / help / quickfix: their name; Oil: the folder)
+            { function()
+              local name = vim.api.nvim_buf_get_name(0)
+              if _G.githist_label(name) then return _G.githist_label(name) end
+              if vim.bo.filetype == "oil" then return (name:gsub("^oil://", "")) end
+              if vim.bo.buftype ~= "" then return vim.fn.expand("%:t") end
+              return vim.fn.fnamemodify(name, ":p")
+            end, color = { fg = "#b8b1a6", bg = "#35312d" }, separator = { right = "\u{e0b0}" } }, -- the colours the utf-8 block had
             function() return vim.trim(_G.flags_status()) end,
           },
           -- right side: macro / search keep the bar colour, then one coloured block per item with a left arrow, fading from light to
@@ -1505,11 +1508,6 @@ require("lazy").setup({
               { function() return vim.g.resize_mode and "h j k l resize   = equal   Esc done" or "" end, separator = "" },
               { "searchcount", maxcount = 999, timeout = 100, separator = "" },
               { "lsp_status", icon = "\u{f085}", symbols = { spinner = {}, done = "", separator = " " }, padding = { left = 1, right = 1 }, separator = "" }, -- attached server names, plain on the bar colour
-              -- error / warn / hint always show (zeros too); info only when there is one; plain on the bar colour, before utf-8
-              { "diagnostics", sections = { "error", "warn", "hint" }, always_visible = true, padding = { left = 1, right = 1 }, separator = "",
-                symbols = { error = "\u{f057} ", warn = "\u{f071} ", hint = "\u{f0eb} " } },
-              { "diagnostics", sections = { "info" }, symbols = { info = "\u{f05a} " }, padding = { left = 0, right = 1 }, separator = "" },
-              block("#35312d", "#b8b1a6", { "encoding" }),
               block("#4a443d", "#eee8de", { function() return _G.indent_label() end, on_click = function() _G.indent_choose() end }),
               -- line:column | percentage of the file (Top / Bot at the ends), one block: 76:42 | 5%
               block("#8fabc4", "#1b1a1a", {
@@ -1554,6 +1552,11 @@ require("lazy").setup({
     "stevearc/conform.nvim",
     cmd = "ConformInfo",
     opts = { formatters_by_ft = { python = { "black" }, rust = { "rustfmt" } } },
+  },
+  { -- the bar at the top right of every window (replaces the winbar): lua/incline_bar.lua
+    "b0o/incline.nvim",
+    event = "VeryLazy",
+    config = function() require("incline_bar").setup() end,
   },
   { -- multiple cursors, live in insert mode (the typing shows at every cursor as you type). Replaces multicursor.nvim below.
     "mg979/vim-visual-multi",
@@ -1723,7 +1726,6 @@ require("lazy").setup({
         },
       },
 
-      win_options = { winbar = "%!v:lua.oil_winbar()" },
       lsp_file_methods = { enabled = false }, -- imports are updated by the OilActionsPre hook near the end of this file
 
       view_options = {
