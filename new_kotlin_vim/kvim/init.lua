@@ -248,6 +248,21 @@ vim.api.nvim_create_autocmd("FileType", {
 --    */
 -- Pressing Enter inside the block continues it with " * " (formatoptions "r" and "o", set by the filetype plugins). Returns true
 -- when it handled the key, so blink's keymap stops there.
+-- select item idx of the open blink menu now, and put it in the text one tick later (see the Tab / S-Tab keys of blink below)
+function _G.blink_select_idx(idx)
+  local l = require("blink.cmp.completion.list")
+  local item = l.items[idx]
+  l.selected_item_idx = idx
+  l.is_explicitly_selected = true
+  l.select_emitter:emit({ idx = idx, item = item, items = l.items, context = l.context })
+  vim.schedule(function()
+    if l.selected_item_idx ~= idx or not item then return end
+    require("blink.cmp.completion.trigger").suppress_events_for_callback(function()
+      l.undo_preview()
+      l.apply_preview(item)
+    end)
+  end)
+end
 function _G.docblock_enter()
   local line = vim.api.nvim_get_current_line()
   local row, col = unpack(vim.api.nvim_win_get_cursor(0))
@@ -407,20 +422,29 @@ require("lazy").setup({
 	    "fallback",
 	  },
 
-	  -- Tab / S-Tab wrap around the list instead of stepping off its end onto "nothing selected" (there Enter was a newline, not accept)
+	  -- Tab / S-Tab wrap around the list instead of stepping off its end onto "nothing selected" (there Enter was a newline, not accept).
+	  -- The selection is made right away (blink's own select_next is scheduled): Tab and Enter arriving together, when nvim is busy, would
+	  -- otherwise run Enter before the selection exists, and Enter would be a newline. The item is put in the text (auto_insert) one tick
+	  -- later: the text cannot be changed while a key mapping runs, and a stale tick (the selection moved on, or Enter accepted) does nothing.
 	  ["<Tab>"] = {
 	    function(cmp)
 	      local l = require("blink.cmp.completion.list")
-	      if cmp.is_menu_visible() and l.selected_item_idx and l.selected_item_idx == #l.items then l.select(1) return true end
+	      if not (cmp.is_menu_visible() and #l.items > 0) then return end
+	      local i = l.selected_item_idx
+	      _G.blink_select_idx((i == nil or i >= #l.items) and 1 or i + 1)
+	      return true
 	    end,
-	    "select_next", "snippet_forward", "fallback",
+	    "snippet_forward", "fallback",
 	  },
 	  ["<S-Tab>"] = {
 	    function(cmp)
 	      local l = require("blink.cmp.completion.list")
-	      if cmp.is_menu_visible() and l.selected_item_idx == 1 then l.select(#l.items) return true end
+	      if not (cmp.is_menu_visible() and #l.items > 0) then return end
+	      local i = l.selected_item_idx
+	      _G.blink_select_idx((i == nil or i <= 1) and #l.items or i - 1)
+	      return true
 	    end,
-	    "select_prev", "snippet_backward", "fallback",
+	    "snippet_backward", "fallback",
 	  },
 
 	  -- the arrows do not drive the menu: they move the cursor as usual (Tab / S-Tab / C-j do the selecting)
@@ -435,8 +459,9 @@ require("lazy").setup({
 	},
 
       completion = {
-        -- the menu shows, but nothing is selected: Enter inserts a newline, and Tab (or C-j) selects the first item
-        list = { selection = { preselect = false, auto_insert = false } },
+        -- the menu shows, but nothing is selected: Enter inserts a newline. The first Tab (or C-j) selects the first item and puts it in
+        -- the text right away (auto_insert); Tab again goes to the next one, which replaces it; Enter keeps it
+        list = { selection = { preselect = false, auto_insert = true } },
         menu = {
           auto_show = true,
         },
@@ -467,6 +492,9 @@ require("lazy").setup({
         -- ":" menu: Tab / S-Tab select, Enter accepts; the arrows go back to history (Up/Down) and cursor moves (Left/Right)
         keymap = {
           preset = "cmdline",
+          -- Tab already puts the selected suggestion on the line (auto_insert below, also for "/" and "?" search), so Enter just runs the
+          -- line as it is.
+          ["<CR>"] = { "fallback" },
           ["<Up>"] = false,
           ["<Down>"] = false,
           ["<Left>"] = false,
@@ -474,8 +502,9 @@ require("lazy").setup({
         },
 
         completion = {
-          -- same for ":" : the list shows, nothing is selected until you press Tab (S-Tab goes back)
-          list = { selection = { preselect = false, auto_insert = false } },
+          -- same for ":" : the list shows, nothing is selected until you press Tab, which selects the first item and puts it on the line;
+          -- Tab again goes to the next one (S-Tab back), each replacing the last
+          list = { selection = { preselect = false, auto_insert = true } },
           menu = {
             auto_show = true,
           },

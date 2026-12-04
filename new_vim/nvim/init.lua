@@ -253,6 +253,21 @@ vim.api.nvim_create_autocmd("FileType", {
 --    */
 -- Pressing Enter inside the block continues it with " * " (formatoptions "r" and "o", set by the filetype plugins). Returns true
 -- when it handled the key, so blink's keymap stops there.
+-- select item idx of the open blink menu now, and put it in the text one tick later (see the Tab / S-Tab keys of blink below)
+function _G.blink_select_idx(idx)
+  local l = require("blink.cmp.completion.list")
+  local item = l.items[idx]
+  l.selected_item_idx = idx
+  l.is_explicitly_selected = true
+  l.select_emitter:emit({ idx = idx, item = item, items = l.items, context = l.context })
+  vim.schedule(function()
+    if l.selected_item_idx ~= idx or not item then return end
+    require("blink.cmp.completion.trigger").suppress_events_for_callback(function()
+      l.undo_preview()
+      l.apply_preview(item)
+    end)
+  end)
+end
 function _G.docblock_enter()
   local line = vim.api.nvim_get_current_line()
   local row, col = unpack(vim.api.nvim_win_get_cursor(0))
@@ -585,13 +600,14 @@ require("lazy").setup({
 
 	  -- Tab / S-Tab wrap around the list instead of stepping off its end onto "nothing selected" (there Enter was a newline, not accept).
 	  -- The selection is made right away (blink's own select_next is scheduled): Tab and Enter arriving together, when nvim is busy, would
-	  -- otherwise run Enter before the selection exists, and Enter would be a newline.
+	  -- otherwise run Enter before the selection exists, and Enter would be a newline. The item is put in the text (auto_insert) one tick
+	  -- later: the text cannot be changed while a key mapping runs, and a stale tick (the selection moved on, or Enter accepted) does nothing.
 	  ["<Tab>"] = {
 	    function(cmp)
 	      local l = require("blink.cmp.completion.list")
 	      if not (cmp.is_menu_visible() and #l.items > 0) then return end
 	      local i = l.selected_item_idx
-	      l.select((i == nil or i >= #l.items) and 1 or i + 1)
+	      _G.blink_select_idx((i == nil or i >= #l.items) and 1 or i + 1)
 	      return true
 	    end,
 	    "snippet_forward", "fallback",
@@ -601,7 +617,7 @@ require("lazy").setup({
 	      local l = require("blink.cmp.completion.list")
 	      if not (cmp.is_menu_visible() and #l.items > 0) then return end
 	      local i = l.selected_item_idx
-	      l.select((i == nil or i <= 1) and #l.items or i - 1)
+	      _G.blink_select_idx((i == nil or i <= 1) and #l.items or i - 1)
 	      return true
 	    end,
 	    "snippet_backward", "fallback",
@@ -619,8 +635,9 @@ require("lazy").setup({
 	},
 
       completion = {
-        -- the menu shows, but nothing is selected: Enter inserts a newline, and Tab (or C-j) selects the first item
-        list = { selection = { preselect = false, auto_insert = false } },
+        -- the menu shows, but nothing is selected: Enter inserts a newline. The first Tab (or C-j) selects the first item and puts it in
+        -- the text right away (auto_insert); Tab again goes to the next one, which replaces it; Enter keeps it
+        list = { selection = { preselect = false, auto_insert = true } },
         menu = {
           auto_show = true,
         },
@@ -651,9 +668,9 @@ require("lazy").setup({
         -- ":" menu: Tab / S-Tab select, Enter accepts; the arrows go back to history (Up/Down) and cursor moves (Left/Right)
         keymap = {
           preset = "cmdline",
-          -- Enter with a suggestion selected (Tab) puts it on the line (also for "/" and "?" search); a second Enter runs it.
-          -- With nothing selected Enter falls through and runs the line as usual.
-          ["<CR>"] = { "accept", "fallback" },
+          -- Tab already puts the selected suggestion on the line (auto_insert below, also for "/" and "?" search), so Enter just runs the
+          -- line as it is.
+          ["<CR>"] = { "fallback" },
           ["<Up>"] = false,
           ["<Down>"] = false,
           ["<Left>"] = false,
@@ -661,8 +678,9 @@ require("lazy").setup({
         },
 
         completion = {
-          -- same for ":" : the list shows, nothing is selected until you press Tab (S-Tab goes back)
-          list = { selection = { preselect = false, auto_insert = false } },
+          -- same for ":" : the list shows, nothing is selected until you press Tab, which selects the first item and puts it on the line;
+          -- Tab again goes to the next one (S-Tab back), each replacing the last
+          list = { selection = { preselect = false, auto_insert = true } },
           menu = {
             auto_show = true,
           },
@@ -1175,9 +1193,7 @@ require("lazy").setup({
     priority = 900,
     opts = {
       picker = { enabled = true }, -- also replaces vim.ui.select for code actions with a filterable list
-      -- smooth scrolling: any viewport change (Ctrl-J/K half page, search jumps, gg/G, mouse wheel) is animated.
-      -- Short on purpose (default total is 250 ms; was 150, now 60, ~4 frames); `vim.g.snacks_scroll = false` turns it off, per buffer: vim.b.snacks_scroll
-      scroll = { enabled = true, animate = { duration = { step = 15, total = 60 }, easing = "linear" } },
+      scroll = { enabled = false }, -- no smooth scrolling: the view jumps
       dashboard = {
         enabled = true,
         preset = {
@@ -1465,8 +1481,8 @@ require("lazy").setup({
         options = {
           theme = theme, -- section a changes colour with the mode
           globalstatus = true, -- one statusline at the bottom, for the focused window (Lspsaga shows symbol breadcrumbs at the top)
-          component_separators = { left = "\u{e0b1}", right = "\u{e0b3}" },
-          section_separators = { left = "\u{e0b0}", right = "\u{e0b2}" },
+          component_separators = { left = "", right = "" }, -- flat blocks: no powerline arrows
+          section_separators = { left = "", right = "" },
         },
         sections = {
           lualine_a = {
@@ -1496,26 +1512,26 @@ require("lazy").setup({
               if vim.bo.filetype == "oil" then return (name:gsub("^oil://", "")) end
               if vim.bo.buftype ~= "" then return vim.fn.expand("%:t") end
               return vim.fn.fnamemodify(name, ":p")
-            end, color = { fg = "#e6e0d4", bg = "#35312d" }, separator = { right = "\u{e0b0}" } }, -- the colours the utf-8 block had
+            end, color = { fg = "#e6e0d4", bg = "#35312d" } }, -- the colours the utf-8 block had
             function() return vim.trim(_G.flags_status()) end,
           },
           -- right side: macro / search keep the bar colour, then one coloured block per item with a left arrow, fading from light to
           -- dark like the right side of the tmux statusline: lsp (plain) > encoding > indent > line:col | percent (the language is shown as an icon in the winbar)
           lualine_x = (function()
             local function block(bg, fg, extra)
-              return vim.tbl_extend("force", { separator = { left = "\u{e0b2}" }, padding = { left = 1, right = 1 }, color = { fg = fg, bg = bg } }, extra or {})
+              return vim.tbl_extend("force", { separator = "", padding = { left = 1, right = 1 }, color = { fg = fg, bg = bg } }, extra or {})
             end
             return {
               { function() return vim.g.resize_mode and "h j k l resize   = equal   Esc done" or "" end, separator = "" },
               { "searchcount", maxcount = 999, timeout = 100, separator = "" },
               { "lsp_status", icon = "\u{f085}", symbols = { spinner = {}, done = "", separator = " " }, padding = { left = 1, right = 1 }, separator = "" }, -- attached server names, plain on the bar colour
               block("#4a443d", "#eee8de", { function() return _G.indent_label() end, on_click = function() _G.indent_choose() end }),
-              -- line:column | percentage of the file (Top / Bot at the ends), one block: 76:42 | 5%
+              -- line:column and percentage of the file (Top / Bot at the ends), one compact block: 76:42│5%
               block("#8fabc4", "#1b1a1a", {
                 function()
                   local cur, total = vim.fn.line("."), vim.fn.line("$")
                   local pct = cur == 1 and "Top" or (cur == total and "Bot" or math.floor(cur / total * 100) .. "%%") -- %% : a lone % would be read as a statusline item
-                  return string.format("%d:%d | %s", cur, vim.fn.col("."), pct)
+                  return string.format("%d:%d\u{2502}%s", cur, vim.fn.col("."), pct) -- 372:7│12%, no spaces around the bar
                 end,
                 -- same colour as the mode block on the left: it follows the mode (normal / insert / visual / replace / command)
                 color = function()
@@ -2107,13 +2123,6 @@ map("n", "<leader>gl", function()
     vim.keymap.set("n", key, close, { buffer = buf, desc = "Close git graph" })
   end
 end, { desc = "Git graph (toggle)" })
-
--- no snacks smooth-scroll in Oil: resizing the window (terminal split opens/closes) while its animation state is
--- stale made the viewport fight the cursor (stuck, flicker back down). Oil lists are short, scroll jumps are fine.
-vim.api.nvim_create_autocmd("FileType", {
-  pattern = "oil",
-  callback = function(a) vim.b[a.buf].snacks_scroll = false end,
-})
 
 -- terminal: toggle a bottom terminal, 35% of the screen high (keeps its shell alive when hidden)
 local term = { buf = nil, win = nil }
