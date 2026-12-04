@@ -696,6 +696,7 @@ require("lazy").setup({
         "pyright",
         "jdtls",
         "rust_analyzer",
+        "marksman", -- markdown: links, headings, references, rename
       },
 
       automatic_enable = true,
@@ -1471,8 +1472,8 @@ require("lazy").setup({
           lualine_a = {
             {
               "mode", -- NORMAL / INSERT / VISUAL ... (the project name is in the winbar now); RESIZE while C-w r is on
-              fmt = function(name) return vim.g.resize_mode and "RESIZE" or name end,
-              color = function() if vim.g.resize_mode then return { fg = "#1b1a1a", bg = "#eab06e", gui = "bold" } end end,
+              fmt = function(name) if vim.b.markdown_view then return "PREVIEW" end return vim.g.resize_mode and "RESIZE" or name end,
+              color = function() if vim.b.markdown_view then return { fg = "#1b1a1a", bg = "#b58ad6", gui = "bold" } end if vim.g.resize_mode then return { fg = "#1b1a1a", bg = "#eab06e", gui = "bold" } end end,
             },
           },
           lualine_b = {
@@ -1518,6 +1519,7 @@ require("lazy").setup({
                 end,
                 -- same colour as the mode block on the left: it follows the mode (normal / insert / visual / replace / command)
                 color = function()
+                  if vim.b.markdown_view then return { fg = "#1b1a1a", bg = "#b58ad6", gui = "bold" } end
                   if vim.g.resize_mode then return { fg = "#1b1a1a", bg = "#eab06e", gui = "bold" } end
                   local m = vim.fn.mode():sub(1, 1)
                   local key = ({ i = "insert", v = "visual", V = "visual", ["\22"] = "visual", s = "visual", S = "visual", R = "replace", c = "command" })[m] or "normal"
@@ -1557,6 +1559,16 @@ require("lazy").setup({
     "b0o/incline.nvim",
     event = "VeryLazy",
     config = function() require("incline_bar").setup() end,
+  },
+  { -- markdown rendered in the buffer itself (headings, tables, code blocks, checkboxes ...); SPC o m toggles it, off by default
+    "MeanderingProgrammer/render-markdown.nvim",
+    ft = "markdown",
+    dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-tree/nvim-web-devicons" },
+    opts = {
+      enabled = false,
+      anti_conceal = { enabled = false }, -- the line under the cursor looks like all the others (this is a view mode, not an editor)
+      win_options = { concealcursor = { rendered = "nvic" } }, -- the cursor line keeps its concealed marks too
+    },
   },
   { -- multiple cursors, live in insert mode (the typing shows at every cursor as you type). Replaces multicursor.nvim below.
     "mg979/vim-visual-multi",
@@ -2167,34 +2179,35 @@ function _G.code_action()
 end
 map({ "n", "i", "v" }, "<M-.>", _G.code_action, { desc = "Code action" })
 
--- markdown: SPC o m renders the file with glow in a buffer (vim motions and / work, q goes back)
+-- SPC o m: markdown PREVIEW mode: the buffer is rendered in place (render-markdown.nvim) and read-only: no insert or change keys, the
+-- cursor line looks like the others, the statusline says PREVIEW in violet, q (or SPC o m again) leaves it.
+local VIEW_NOP = { "i", "I", "a", "A", "o", "O", "c", "C", "s", "S", "r", "R", "x", "X", "d", "D", "p", "P", "J", "u", "U", "<C-r>", ".", "<", ">", "=", "~", "gi", "gI", "gu", "gU", "g~", "gJ", "<Del>", "<BS>", "<CR>" }
+function _G.markdown_view_toggle(buf)
+  buf = buf or vim.api.nvim_get_current_buf()
+  local rm = require("render-markdown")
+  if not vim.b[buf].markdown_view then
+    vim.b[buf].markdown_view = true
+    vim.b[buf].markdown_view_prev = { modifiable = vim.bo[buf].modifiable, readonly = vim.bo[buf].readonly }
+    vim.api.nvim_buf_call(buf, function() rm.buf_enable() end)
+    vim.bo[buf].modifiable = false
+    for _, k in ipairs(VIEW_NOP) do vim.keymap.set("n", k, "<Nop>", { buffer = buf, nowait = true }) end
+    vim.keymap.set("n", "q", function() _G.markdown_view_toggle(buf) end, { buffer = buf, nowait = true, desc = "Leave the preview mode" })
+  else
+    vim.b[buf].markdown_view = nil
+    for _, k in ipairs(VIEW_NOP) do pcall(vim.keymap.del, "n", k, { buffer = buf }) end
+    pcall(vim.keymap.del, "n", "q", { buffer = buf })
+    local prev = vim.b[buf].markdown_view_prev or {}
+    vim.bo[buf].modifiable = prev.modifiable ~= false
+    vim.api.nvim_buf_call(buf, function() rm.buf_disable() end)
+  end
+  vim.cmd.redrawstatus()
+  pcall(function() require("incline").refresh() end)
+end
+-- SPC o m: toggle the markdown preview mode in markdown buffers
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "markdown",
   callback = function(ev)
-    map("n", "<leader>om", function()
-      local file = vim.api.nvim_buf_get_name(ev.buf)
-      if file == "" then return vim.notify("Save the file first", vim.log.levels.WARN) end
-      vim.cmd("silent update") -- glow reads the file on disk
-      local win = vim.api.nvim_get_current_win()
-      local width = math.min(vim.api.nvim_win_get_width(win) - 8, 100)
-      vim.cmd("enew")
-      local view = vim.api.nvim_get_current_buf()
-      vim.bo[view].bufhidden = "wipe"
-      vim.bo[view].buflisted = false -- keep it out of the buffer switcher: picking a wiped glow view re-runs it as a new terminal
-      local style = vim.fn.expand("~/.config/glow/tender.json") -- the tender style (new_zsh/glow/tender.json); plain dark if it is missing
-      if vim.fn.filereadable(style) == 0 then style = "dark" end
-      vim.fn.jobstart({ "glow", "-s", style, "-w", tostring(width), file }, {
-        term = true,
-        on_exit = function()
-          vim.schedule(function()
-            if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == view then
-              vim.api.nvim_win_set_cursor(win, { 1, 0 }) -- start reading from the top
-            end
-          end)
-        end,
-      })
-      map("n", "q", function() vim.api.nvim_win_set_buf(win, ev.buf) end, { buffer = view, desc = "Back to the file" })
-    end, { buffer = ev.buf, desc = "Read with glow" })
+    map("n", "<leader>om", function() _G.markdown_view_toggle(ev.buf) end, { buffer = ev.buf, desc = "Markdown preview mode (view only, q quits)" })
   end,
 })
 -- VSCode-style keys, kept alongside the SPC ones

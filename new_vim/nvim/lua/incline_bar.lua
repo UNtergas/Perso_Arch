@@ -101,6 +101,7 @@ function M.render(props)
       out[#out + 1] = { " " .. n .. " ", guifg = DIM }
     else
       local a = _G.mode_a and _G.mode_a[mode_key[vim.fn.mode():sub(1, 1)] or "normal"] or { fg = "#1b1a1a", bg = "#8fabc4" }
+      if vim.b[buf].markdown_view then a = { fg = "#1b1a1a", bg = "#b58ad6" } end -- markdown preview mode (violet, like the statusline)
       out[#out + 1] = { " " .. n .. " ", guifg = a.fg, guibg = a.bg, gui = "bold" }
     end
   end
