@@ -1488,8 +1488,13 @@ require("lazy").setup({
           lualine_a = {
             {
               "mode", -- NORMAL / INSERT / VISUAL ... (the project name is in the winbar now); RESIZE while C-w r is on
-              fmt = function(name) if vim.b.markdown_view then return "PREVIEW" end return vim.g.resize_mode and "RESIZE" or name end,
-              color = function() if vim.b.markdown_view then return { fg = "#1b1a1a", bg = "#b58ad6", gui = "bold" } end if vim.g.resize_mode then return { fg = "#1b1a1a", bg = "#eab06e", gui = "bold" } end end,
+              fmt = function(name)
+                local rec = vim.fn.reg_recording()
+                if rec ~= "" then name = name .. " \u{f111} @" .. rec end -- red dot + register while recording a macro
+                if vim.b.markdown_view then return "PREVIEW" end
+                return vim.g.resize_mode and "RESIZE" or name
+              end,
+              color = function() if vim.fn.reg_recording() ~= "" then return { fg = "#ffffff", bg = "#d9344f", gui = "bold" } end if vim.b.markdown_view then return { fg = "#1b1a1a", bg = "#b58ad6", gui = "bold" } end if vim.g.resize_mode then return { fg = "#1b1a1a", bg = "#eab06e", gui = "bold" } end end,
             },
           },
           lualine_b = {
