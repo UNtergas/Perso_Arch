@@ -15,6 +15,15 @@ payload=
 # Claude Code sends the Notification hook again ~60 s after it finished, when the prompt has been idle ("Claude is waiting for your
 # input", notification_type idle_prompt): that is the second ping after every "finished". The Stop hook already told you; only
 # real questions (permission, dialogs) are "wait".
+# Every call is noted in ~/.tmux/notify-debug.log (time, kind, hook event, notification type, message; the last 200 lines are kept): when a
+# ping looks doubled, this shows which events really reached this script. Safe to delete.
+{
+  ev=$(printf %s "$payload" | grep -o '"hook_event_name":"[^"]*"' | head -1 | cut -d'"' -f4)
+  nt=$(printf %s "$payload" | grep -o '"notification_type":"[^"]*"' | head -1 | cut -d'"' -f4)
+  msg=$(printf %s "$payload" | grep -o '"message":"[^"]*"' | head -1 | cut -d'"' -f4 | cut -c1-80)
+  printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%H:%M:%S)" "$kind" "${ev:--}" "${nt:--}" "${msg:--}" >> "$HOME/.tmux/notify-debug.log"
+  if [ "$(wc -l < "$HOME/.tmux/notify-debug.log")" -gt 200 ]; then tail -n 120 "$HOME/.tmux/notify-debug.log" > "$HOME/.tmux/notify-debug.log.tmp" && mv "$HOME/.tmux/notify-debug.log.tmp" "$HOME/.tmux/notify-debug.log"; fi
+} 2>/dev/null
 if [ "$kind" = wait ]; then
   printf '%s\n' "$payload" > "$HOME/.tmux/last-wait-payload" 2>/dev/null # for checking what Claude sent (safe to delete)
   case "$payload" in *'"notification_type":"idle_prompt"'*|*'"notification_type": "idle_prompt"'*|*"waiting for your input"*) exit 0 ;; esac
