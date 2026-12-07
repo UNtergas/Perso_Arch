@@ -883,7 +883,7 @@ require("lazy").setup({
       outline = {
         win_position = "right",
         win_width = 35,
-        auto_preview = true,
+        auto_preview = false, -- off to start with: p in the outline turns the preview on / off
         close_after_jump = false,
         keys = { toggle_or_jump = "<CR>", jump = "o", quit = { "q", "<Esc>" } },
       },
@@ -896,6 +896,26 @@ require("lazy").setup({
     config = function(_, opts)
       require("lspsaga").setup(opts)
       require("saga_breadcrumb").setup()
+      -- outline: p toggles the preview of the symbol under the cursor (off by default, auto_preview above). The plugin's own preview is
+      -- used: o:preview() starts it, and clearing its CursorMoved autocmd (group "outline") stops it.
+      vim.api.nvim_create_autocmd("FileType", {
+        pattern = "sagaoutline",
+        callback = function(ev)
+          vim.keymap.set("n", "p", function()
+            local o = require("lspsaga.symbol.outline")
+            if vim.b[ev.buf].outline_preview then
+              vim.b[ev.buf].outline_preview = false
+              pcall(vim.api.nvim_clear_autocmds, { group = "outline", buffer = ev.buf, event = "CursorMoved" })
+              if o.preview_winid and vim.api.nvim_win_is_valid(o.preview_winid) then pcall(vim.api.nvim_win_close, o.preview_winid, true) end
+              o.preview_winid, o.preview_bufnr = nil, nil
+            else
+              vim.b[ev.buf].outline_preview = true
+              o:preview()
+              vim.api.nvim_exec_autocmds("CursorMoved", { group = "outline", buffer = ev.buf }) -- show it for the current line now
+            end
+          end, { buffer = ev.buf, nowait = true, desc = "Toggle the outline preview" })
+        end,
+      })
       -- Finder file headers have four-space indentation; reference rows have six.
       vim.api.nvim_create_autocmd("FileType", {
         group = vim.api.nvim_create_augroup("SagaFinderFileNavigation", { clear = true }),
@@ -1446,10 +1466,12 @@ require("lazy").setup({
     event = "VeryLazy",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     config = function()
-      -- tender palette (jacoborus/tender.vim airline theme): a = bright block with dark text, b = dark mode-coloured text, c = tab row colour.
-      -- a > b > c fade from brightest to darkest; the tab row and the winbar use the same colours
+      -- Flat "evil in-between" style (same as the tmux status bar): one background, no blocks, only coloured text. The mode shows as
+      -- the mode word and a ▊ at the left end, both in the mode colour (mode_fg below); the position on the right takes it too.
       local theme = require("lualine.themes.auto")
-      local bg_c, bg_b = "#100f0e", "#2f2c29"
+      local bg_c = "#100f0e"
+      -- mode colours. As blocks (dark text on the colour) they stay in use for the project block of the winbar (lua/saga_breadcrumb.lua)
+      -- and the incline bar (lua/incline_bar.lua), through _G.mode_a
       local mode_a = {
         normal = { fg = "#1b1a1a", bg = "#8fabc4", gui = "bold" },
         insert = { fg = "#1b1a1a", bg = "#86bd80", gui = "bold" },
@@ -1458,20 +1480,31 @@ require("lazy").setup({
         command = { fg = "#1b1a1a", bg = "#e6d6ba", gui = "bold" },
       }
       for m, a in pairs(mode_a) do
-        theme[m].a = a
-        theme[m].b = { fg = a.bg, bg = bg_b, gui = "bold" } -- the branch text takes the mode colour
+        theme[m].a = { fg = a.bg, bg = bg_c, gui = "bold" }
+        theme[m].b = { fg = "#999187", bg = bg_c }
         theme[m].c = { fg = "#d4cec4", bg = bg_c }
-        theme[m].y = { fg = "#d4cec4", bg = bg_b }
-        theme[m].z = a
+        theme[m].x = { fg = "#d4cec4", bg = bg_c }
+        theme[m].y = { fg = "#d4cec4", bg = bg_c }
+        theme[m].z = { fg = a.bg, bg = bg_c, gui = "bold" }
       end
       theme.inactive = {
-        a = { fg = "#b8b1a6", bg = "#35312d" },
-        b = { fg = "#b8b1a6", bg = bg_b },
+        a = { fg = "#b8b1a6", bg = bg_c },
+        b = { fg = "#999187", bg = bg_c },
         c = { fg = "#625b53", bg = bg_c },
       }
-      -- the first block's colours per mode, for the project block of the winbar (lua/saga_breadcrumb.lua)
       _G.mode_a = {}
       for m, a in pairs(mode_a) do _G.mode_a[m] = a end
+      -- the colour of the current state: macro recording red, markdown preview violet, resize mode peach, else the vim mode's colour
+      local function mode_fg()
+        if vim.fn.reg_recording() ~= "" then return "#d9344f" end
+        if vim.b.markdown_view then return "#b58ad6" end
+        if vim.g.resize_mode then return "#eab06e" end
+        local m = vim.fn.mode():sub(1, 1)
+        local key = ({ i = "insert", v = "visual", V = "visual", ["\22"] = "visual", s = "visual", S = "visual", R = "replace", c = "command" })[m] or "normal"
+        return mode_a[key].bg
+      end
+      local function in_mode(bold) return function() return { fg = mode_fg(), bg = bg_c, gui = bold and "bold" or nil } end end
+      local edge = { function() return "\u{258a}" end, padding = 0, color = in_mode(false) } -- ▊
       -- "#rrggbb" foreground of a highlight group (lualine wants a hex string, not the number nvim returns)
       _G.hl_hex = function(name)
         local fg = vim.api.nvim_get_hl(0, { name = name, link = false }).fg
@@ -1479,22 +1512,30 @@ require("lazy").setup({
       end
       require("lualine").setup({
         options = {
-          theme = theme, -- section a changes colour with the mode
+          theme = theme,
           globalstatus = true, -- one statusline at the bottom, for the focused window (Lspsaga shows symbol breadcrumbs at the top)
-          component_separators = { left = "", right = "" }, -- flat blocks: no powerline arrows
+          component_separators = { left = "", right = "" }, -- flat: no separators at all
           section_separators = { left = "", right = "" },
         },
         sections = {
           lualine_a = {
+            edge,
             {
-              "mode", -- NORMAL / INSERT / VISUAL ... (the project name is in the winbar now); RESIZE while C-w r is on
+              "mode", -- three letters: NOR / INS / VIS / V-L / V-B / REP / CMD ... (the project name is in the winbar); RSZ while C-w r is on
               fmt = function(name)
+                if vim.b.markdown_view then return "PRV" end
+                if vim.g.resize_mode then return "RSZ" end
+                local short = ({
+                  NORMAL = "NOR", ["O-PENDING"] = "OPR", VISUAL = "VIS", ["V-LINE"] = "V-L", ["V-BLOCK"] = "V-B",
+                  SELECT = "SEL", ["S-LINE"] = "S-L", ["S-BLOCK"] = "S-B", INSERT = "INS", REPLACE = "REP", ["V-REPLACE"] = "V-R",
+                  COMMAND = "CMD", EX = "EX", MORE = "MOR", CONFIRM = "CNF", SHELL = "SHL", TERMINAL = "TRM",
+                })[name] or name
                 local rec = vim.fn.reg_recording()
-                if rec ~= "" then name = name .. " \u{f111} @" .. rec end -- red dot + register while recording a macro
-                if vim.b.markdown_view then return "PREVIEW" end
-                return vim.g.resize_mode and "RESIZE" or name
+                if rec ~= "" then return "\u{f111} @" .. rec end -- recording a macro: only the red dot + register (the colour is red)
+                return short
               end,
-              color = function() if vim.fn.reg_recording() ~= "" then return { fg = "#ffffff", bg = "#d9344f", gui = "bold" } end if vim.b.markdown_view then return { fg = "#1b1a1a", bg = "#b58ad6", gui = "bold" } end if vim.g.resize_mode then return { fg = "#1b1a1a", bg = "#eab06e", gui = "bold" } end end,
+              color = in_mode(true),
+              padding = { left = 1, right = 1 },
             },
           },
           lualine_b = {
@@ -1507,6 +1548,7 @@ require("lazy").setup({
                 if vim.fn.strchars(name) > max then return vim.fn.strcharpart(name, 0, max - 1) .. "\u{2026}" end
                 return name
               end,
+              padding = { left = 1, right = 1 },
             },
           },
           lualine_c = {
@@ -1516,39 +1558,41 @@ require("lazy").setup({
               if _G.githist_label(name) then return _G.githist_label(name) end
               if vim.bo.filetype == "oil" then return (name:gsub("^oil://", "")) end
               if vim.bo.buftype ~= "" then return vim.fn.expand("%:t") end
-              return vim.fn.fnamemodify(name, ":p")
-            end, color = { fg = "#e6e0d4", bg = "#35312d" } }, -- the colours the utf-8 block had
-            function() return vim.trim(_G.flags_status()) end,
+              -- long path: keep the start (~/Tuan) and the end (folder/file), the middle becomes …
+              local path = vim.fn.fnamemodify(name, ":p:~")
+              local budget = math.max(30, vim.o.columns - 70) -- room left beside branch / mode / the centred lsp / right items
+              if vim.fn.strchars(path) <= budget then return path end
+              local segs = vim.split(path, "/", { plain = true })
+              local nhead = segs[1] == "" and 3 or 2 -- "/usr/lib" or "~/Tuan"
+              if #segs <= nhead + 1 then return path end
+              local head = table.concat(vim.list_slice(segs, 1, nhead), "/")
+              local tail = segs[#segs]
+              for i = #segs - 1, nhead + 1, -1 do
+                local try = segs[i] .. "/" .. tail
+                if vim.fn.strchars(head .. "/\u{2026}/" .. try) > budget then break end
+                tail = try
+              end
+              return head .. "/\u{2026}/" .. tail
+            end, color = { fg = "#e6e0d4" }, padding = { left = 1, right = 0 } },
+            { function() return vim.trim(_G.flags_status()) end, color = { fg = "#d29a5c", gui = "bold" } }, -- [+] [RO] ...
+            { function() return "%=" end, padding = 0 }, -- what follows is centred
+            { "lsp_status", icon = "\u{f085}", symbols = { spinner = {}, done = "", separator = " " }, color = { fg = "#625b53" } }, -- attached server names, dim
           },
-          -- right side: macro / search keep the bar colour, then one coloured block per item with a left arrow, fading from light to
-          -- dark like the right side of the tmux statusline: lsp (plain) > encoding > indent > line:col | percent (the language is shown as an icon in the winbar)
-          lualine_x = (function()
-            local function block(bg, fg, extra)
-              return vim.tbl_extend("force", { separator = "", padding = { left = 1, right = 1 }, color = { fg = fg, bg = bg } }, extra or {})
-            end
-            return {
-              { function() return vim.g.resize_mode and "h j k l resize   = equal   Esc done" or "" end, separator = "" },
-              { "searchcount", maxcount = 999, timeout = 100, separator = "" },
-              { "lsp_status", icon = "\u{f085}", symbols = { spinner = {}, done = "", separator = " " }, padding = { left = 1, right = 1 }, separator = "" }, -- attached server names, plain on the bar colour
-              block("#4a443d", "#eee8de", { function() return _G.indent_label() end, on_click = function() _G.indent_choose() end }),
-              -- line:column and percentage of the file (Top / Bot at the ends), one compact block: 76:42│5%
-              block("#8fabc4", "#1b1a1a", {
-                function()
-                  local cur, total = vim.fn.line("."), vim.fn.line("$")
-                  local pct = cur == 1 and "Top" or (cur == total and "Bot" or math.floor(cur / total * 100) .. "%%") -- %% : a lone % would be read as a statusline item
-                  return string.format("%d:%d\u{2502}%s", cur, vim.fn.col("."), pct) -- 372:7│12%, no spaces around the bar
-                end,
-                -- same colour as the mode block on the left: it follows the mode (normal / insert / visual / replace / command)
-                color = function()
-                  if vim.b.markdown_view then return { fg = "#1b1a1a", bg = "#b58ad6", gui = "bold" } end
-                  if vim.g.resize_mode then return { fg = "#1b1a1a", bg = "#eab06e", gui = "bold" } end
-                  local m = vim.fn.mode():sub(1, 1)
-                  local key = ({ i = "insert", v = "visual", V = "visual", ["\22"] = "visual", s = "visual", S = "visual", R = "replace", c = "command" })[m] or "normal"
-                  return _G.mode_a[key]
-                end,
-              }),
-            }
-          end)(),
+          -- right side: resize hint / search count, indent (click to change), then line:col and percent in the mode colour (no ▊ on this end)
+          lualine_x = {
+            { function() return vim.g.resize_mode and "h j k l resize   = equal   Esc done" or "" end },
+            { "searchcount", maxcount = 999, timeout = 100 },
+            { function() return _G.indent_label() end, on_click = function() _G.indent_choose() end, color = { fg = "#999187" } },
+            -- line:column and percentage of the file (Top / Bot at the ends): 372:7 12%
+            {
+              function()
+                local cur, total = vim.fn.line("."), vim.fn.line("$")
+                local pct = cur == 1 and "Top" or (cur == total and "Bot" or math.floor(cur / total * 100) .. "%%") -- %% : a lone % would be read as a statusline item
+                return string.format("%d:%d %s", cur, vim.fn.col("."), pct)
+              end,
+              color = in_mode(true),
+            },
+          },
           lualine_y = {}, -- lualine fills these with progress / location unless they are set empty: everything is in x
           lualine_z = {},
         },
@@ -1569,7 +1613,11 @@ require("lazy").setup({
   { -- JSX / HTML: typing <div> adds </div>, typing </ completes the closing tag, renaming an opening tag renames its closing tag
     "windwp/nvim-ts-autotag",
     event = "InsertEnter",
-    opts = { opts = { enable_close = true, enable_rename = true, enable_close_on_slash = true } },
+    opts = {
+      opts = { enable_close = true, enable_rename = true, enable_close_on_slash = true },
+      -- not in markdown (the plugin treats it as html by default): <exact_public_ip> in a sentence must stay as typed
+      per_filetype = { markdown = { enable_close = false, enable_rename = false, enable_close_on_slash = false } },
+    },
   },
   {
     "stevearc/conform.nvim",
