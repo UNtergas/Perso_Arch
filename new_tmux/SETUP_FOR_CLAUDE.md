@@ -23,7 +23,7 @@ scripts next to it in `~/.tmux/`. Without them `[` / `]` do nothing or print err
 - **tmux 3.7 or later is required; 3.8 is tested on this machine.** Check `command -v tmux` and `tmux -V`.
   Relative line numbers in copy mode require 3.7+. Do not omit `copy-mode-line-numbers relative` to support an older version:
   upgrade tmux using the instructions below. The popup bindings also need `display-popup -b` and `send-keys -K`.
-- A Nerd Font in the terminal (the statusline arrows and the OS icon are Nerd Font glyphs).
+- A Nerd Font in the terminal (the statusline icons and the OS icon are Nerd Font glyphs).
 - Copy mode yanks to the clipboard with `wl-copy` (Wayland) or `xclip` (X11): one of them must be installed.
 - `fzf` (the name dialog is fzf used as a text box; without it `N`, `a` and `d` open no window).
 - True colour: the config sets `terminal-overrides ",*:RGB"`; the terminal must support it.

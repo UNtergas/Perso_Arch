@@ -1,7 +1,7 @@
 # tmux
 
 Config: `tmux.conf` (live copy: `~/.tmux.conf`). Tested on tmux 3.8 in Alacritty.
-The status bar uses powerline arrows, so it needs a Nerd Font (same as the nvim lualine).
+The status bar is flat, like the nvim lualine: coloured text on one background, the mode word and a `▊` at each end in the mode colour (blue normal, light yellow prefix, yellow copy, green zoom, peach resize). Its icons need a Nerd Font.
 
 ## Install
 
