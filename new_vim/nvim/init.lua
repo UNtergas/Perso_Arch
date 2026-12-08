@@ -1597,13 +1597,9 @@ require("lazy").setup({
             { function() return vim.g.resize_mode and "h j k l resize   = equal   Esc done" or "" end },
             { "searchcount", maxcount = 999, timeout = 100 },
             { function() return _G.indent_label() end, on_click = function() _G.indent_choose() end, color = { fg = "#999187" } },
-            -- line:column and percentage of the file (Top / Bot at the ends): 372:7 12%
+            -- line:column only (no percentage / Top / Bot): 372:7
             {
-              function()
-                local cur, total = vim.fn.line("."), vim.fn.line("$")
-                local pct = cur == 1 and "Top" or (cur == total and "Bot" or math.floor(cur / total * 100) .. "%%") -- %% : a lone % would be read as a statusline item
-                return string.format("%d:%d %s", cur, vim.fn.col("."), pct)
-              end,
+              function() return string.format("%d:%d", vim.fn.line("."), vim.fn.col(".")) end,
               color = in_mode(true),
             },
           },

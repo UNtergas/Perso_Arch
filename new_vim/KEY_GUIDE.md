@@ -298,7 +298,7 @@ The binds were checked to load without errors in headless Neovim, not typed
 interactively. Terminal-dependent keys (`C-M-arrows`, `M-p`, `M-o`)
 depend on your terminal sending them.
 
-The language server names sit dim in the middle of the statusline. The right end shows the search count, the indent (`SPC:4` for spaces, `TAB:4` for tabs; click it, or `SPC t i`, to change it), then the position and how far down the file you are, in the mode colour (`76:42 5%`, `Top` / `Bot` at the ends). The file type is no longer written there: the top bar shows the file's icon, in its own colour, before the path, and an Oil window's top bar shows the folder it browses after the project block.
+The language server names sit dim in the middle of the statusline. The right end shows the search count, the indent (`SPC:4` for spaces, `TAB:4` for tabs; click it, or `SPC t i`, to change it), then the position (line:column), in the mode colour (`76:42`). The file type is no longer written there: the top bar shows the file's icon, in its own colour, before the path, and an Oil window's top bar shows the folder it browses after the project block.
 
 The **keys block** sits in the tab row between the logo and the tabs, always 9 columns wide so the tabs never move: a keyboard icon, then the last keys you typed (dim: `jjj`, `⎋` Esc, `↵` Enter, `␣` Space, `^w` Ctrl-w), the keys of a command still waiting for more in bold (`30`, `d2`, `"a`), and a macro being recorded as a red `● @q`. It takes the mode colour (green insert, blue visual). Record a macro with `q` and a letter, stop with `q`, play with `@` and the letter (`@@` again, `10@a` ten times).
 
