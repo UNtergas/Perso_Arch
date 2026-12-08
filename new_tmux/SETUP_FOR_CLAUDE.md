@@ -70,8 +70,8 @@ An old default server can be replaced after the user has finished and exited all
 
 ## 3. How the pieces fit (so you can change them without breaking them)
 
-- **Pane numbers** are tmux's own `pane-border-status top` with `pane-border-format` (` #{pane_index} `, a dark block on the
-  active pane, light on the others; empty for the notification toast panes, which carry `@toast_src`). The label line is the
+- **Pane numbers** are tmux's own `pane-border-status top` with `pane-border-format` (` #{pane_index} `, no background: bold in the
+  active border blue on the active pane, grey on the others, the spaces leave a gap in the line; empty for the notification toast panes, which carry `@toast_src`). The label line is the
   divider that already exists for a pane with another pane above it, and for the top row of panes it replaces the old "box"
   (a second status row drawn by a script, `box.sh`, now deleted), so the status is a single row and no space is lost.
   `Alt-e b` toggles `pane-border-status` between `top` and `off` for the current window. The colours must match
