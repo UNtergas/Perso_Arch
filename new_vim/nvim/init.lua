@@ -715,6 +715,8 @@ require("lazy").setup({
         "jdtls",
         "rust_analyzer",
         "marksman", -- markdown: links, headings, references, rename
+        "dockerls", -- Dockerfile: completion, hover, warnings
+        "yamlls", -- YAML, checked against the SchemaStore schema that matches the file name (docker compose, .gitlab-ci.yml, GitHub Actions...)
       },
 
       automatic_enable = true,
@@ -728,6 +730,7 @@ require("lazy").setup({
 
     dependencies = {
       "saghen/blink.cmp",
+      "b0o/schemastore.nvim", -- the SchemaStore catalogue for yamlls (below)
     },
 
     config = function()
@@ -750,6 +753,17 @@ require("lazy").setup({
             includeCompletionsWithInsertText = true,
             includeCompletionsForImportStatements = true,
             allowIncompleteCompletions = true,
+          },
+        },
+      })
+
+      -- yamlls: schemas from schemastore.nvim (compose files, .gitlab-ci.yml, GitHub workflows, k8s...), chosen by file name.
+      -- yamlls' own SchemaStore download is off: the plugin already has the catalogue, offline
+      vim.lsp.config("yamlls", {
+        settings = {
+          yaml = {
+            schemaStore = { enable = false, url = "" },
+            schemas = require("schemastore").yaml.schemas(),
           },
         },
       })
@@ -1521,14 +1535,14 @@ require("lazy").setup({
           lualine_a = {
             edge,
             {
-              "mode", -- three letters: NOR / INS / VIS / V-L / V-B / REP / CMD ... (the project name is in the winbar); RSZ while C-w r is on
+              "mode", -- two letters: NO / IN / VI / VL / VB / RE / CM ... (the project name is in the winbar); RZ while C-w r is on
               fmt = function(name)
-                if vim.b.markdown_view then return "PRV" end
-                if vim.g.resize_mode then return "RSZ" end
+                if vim.b.markdown_view then return "PV" end
+                if vim.g.resize_mode then return "RZ" end
                 local short = ({
-                  NORMAL = "NOR", ["O-PENDING"] = "OPR", VISUAL = "VIS", ["V-LINE"] = "V-L", ["V-BLOCK"] = "V-B",
-                  SELECT = "SEL", ["S-LINE"] = "S-L", ["S-BLOCK"] = "S-B", INSERT = "INS", REPLACE = "REP", ["V-REPLACE"] = "V-R",
-                  COMMAND = "CMD", EX = "EX", MORE = "MOR", CONFIRM = "CNF", SHELL = "SHL", TERMINAL = "TRM",
+                  NORMAL = "NO", ["O-PENDING"] = "OP", VISUAL = "VI", ["V-LINE"] = "VL", ["V-BLOCK"] = "VB",
+                  SELECT = "SE", ["S-LINE"] = "SL", ["S-BLOCK"] = "SB", INSERT = "IN", REPLACE = "RE", ["V-REPLACE"] = "VR",
+                  COMMAND = "CM", EX = "EX", MORE = "MO", CONFIRM = "CF", SHELL = "SH", TERMINAL = "TE",
                 })[name] or name
                 local rec = vim.fn.reg_recording()
                 if rec ~= "" then return "\u{f111} @" .. rec end -- recording a macro: only the red dot + register (the colour is red)
