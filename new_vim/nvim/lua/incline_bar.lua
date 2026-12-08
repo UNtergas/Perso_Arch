@@ -1,4 +1,4 @@
--- The per-window bar, drawn by incline.nvim at the top right of every window (it replaces the winbar):
+-- The per-window bar, drawn by incline.nvim at the top right of every window, on the window's own (otherwise empty) winbar row:
 --   [errors warnings] | [git added changed removed] | icon filename | number
 -- Each part shows only when there is something to show. The filename is red when the buffer has errors and yellow while it is unsaved.
 -- The focused window has a background and the mode-coloured number; unfocused windows are plain grey text with no background.
@@ -119,10 +119,13 @@ function M.setup()
     window = {
       placement = { horizontal = "right", vertical = "top" },
       margin = { horizontal = { left = 0, right = 1 }, vertical = { top = 0, bottom = 0 } },
+      -- the bar sits on the window's winbar row, which is kept empty for it (lua/saga_breadcrumb.lua, M.install), so it never
+      -- covers line 1
+      overlap = { winbar = true, borders = false }, -- not the split line above it either
       padding = 0,
       zindex = 40,
     },
-    hide = { cursorline = "focused_win" }, -- the focused window's bar steps aside when the cursor is on the line under it
+    hide = { cursorline = false }, -- it has its own row now, so it never needs to step aside
     ignore = {
       unlisted_buffers = false, -- Oil
       buftypes = function(bufnr, buftype)

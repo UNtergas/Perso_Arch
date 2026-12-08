@@ -119,18 +119,37 @@ function M.oil_bar(win)
   return num .. "%#BarProject# \u{f024b} " .. escape(project) .. " %#BarProjectArrow#\u{e0b0}%<%#BarPath# " .. escape(path) .. " %#BarPathArrow#\u{e0b0}"
 end
 
+-- An empty winbar: it only reserves the top row of the window for the incline bar (lua/incline_bar.lua draws on that row), so
+-- the bar never covers line 1 and stays visible with the cursor there.
+local BLANK = "%#Normal#"
+-- the windows incline draws on (the same set as its ignore rules): named normal buffers, Oil, old file versions; not floats
+local function reserves(win, buf)
+  if api.nvim_win_get_config(win).relative ~= "" then return false end
+  local name = api.nvim_buf_get_name(buf)
+  if name == "" then return false end
+  if vim.bo[buf].buftype == "" or vim.bo[buf].filetype == "oil" then return true end
+  return _G.githist_label ~= nil and _G.githist_label(name) ~= nil
+end
+
 function M.install(buf)
+  local changed = false
   for _, win in ipairs(api.nvim_list_wins()) do
+    local before = vim.wo[win].winbar
     local b = api.nvim_win_get_buf(win)
     if not buf or b == buf then
-      -- the winbar is gone (incline draws the bar now, lua/incline_bar.lua); only the buffer list's preview float still has one
+      -- the buffer list's preview float has the full winbar; incline's windows get the blank row; other windows none
       if eligible(win, b) and vim.w[win].preview_winbar then
         vim.wo[win].winbar = expression
-      elseif vim.wo[win].winbar == expression then
+      elseif reserves(win, b) then
+        vim.wo[win].winbar = BLANK
+      elseif vim.wo[win].winbar == expression or vim.wo[win].winbar == BLANK then
         vim.wo[win].winbar = ""
       end
+      changed = changed or vim.wo[win].winbar ~= before
     end
   end
+  -- incline places its bar from the window layout: move it to the new (or gone) winbar row
+  if changed then vim.schedule(function() pcall(function() require("incline").refresh() end) end) end
 end
 
 function M.setup()
@@ -148,7 +167,8 @@ function M.setup()
   api.nvim_create_autocmd("ModeChanged", { group = group, callback = function() M.project_colors(); vim.cmd("redrawstatus") end })
   -- the focused window's number is inverted: redraw every winbar when focus moves
   api.nvim_create_autocmd({ "WinEnter", "WinLeave" }, { group = group, callback = function() pcall(api.nvim__redraw, { winbar = true }) end })
-  api.nvim_create_autocmd({ "BufWinEnter", "WinEnter", "BufFilePost", "FileType" }, {
+  -- TermOpen: a new terminal is a normal buffer at BufWinEnter, so it got the incline row; it loses it here
+  api.nvim_create_autocmd({ "BufWinEnter", "WinEnter", "BufFilePost", "FileType", "TermOpen" }, {
     group = group, callback = function() M.install() end,
   })
   -- the path, dot and counts follow the buffer: redraw when it is edited or saved, when git signs update and when the
