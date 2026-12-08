@@ -4,6 +4,7 @@
 # long-command hook (new_zsh/notify.zsh: done or fail). Copy of new_tmux/notify.sh, lives in ~/.tmux/notify.sh.
 # usage: notify.sh done|wait|bell|fail [label]     (label = the command name for shell commands; default "Claude")
 # - marks the window tab (@claude = done|wait|bell|fail; tmux.conf draws a coloured dot, cleared when you select the window)
+#   and the pane itself (@claude_pane: the same dot after its number on the border, cleared only when that pane gets focus)
 # - you are in tmux (a focused client): a floating dialog pane in its top left corner (never takes keys), no OS popup; terminal not focused: notify-send
 # - every event is also logged to ~/.tmux/notifications.log and counted on the status-bar bell (@notif_n)
 # - the desktop popup is closed again when you come back to that window (notif-read.sh)
@@ -45,7 +46,14 @@ while IFS='|' read -r cname flags cwid; do
   case "$flags" in *focused*) focused+=("$cname"); focused_win+=("$cwid"); [ "$cwid" = "$wid" ] && [ "$visible" = 1 ] && looking=1 ;; esac
 done < <(tmux list-clients -F '#{client_name}|#{client_flags}|#{window_id}' 2>/dev/null)
 
-# Looking at that very window (and the pane is visible there): nothing to tell.
+# The pane's own dot, unless you are already in that very pane. A bare bell does not hide a more useful dot.
+if ! { [ "$looking" = 1 ] && [ "$pact" = 1 ]; }; then
+  if [ "$kind" != bell ] || [ -z "$(tmux show -pqv -t "$TMUX_PANE" @claude_pane)" ]; then
+    tmux set -p -t "$TMUX_PANE" @claude_pane "$kind" \; refresh-client -S 2>/dev/null
+  fi
+fi
+
+# Looking at that very window (and the pane is visible there): nothing more to tell (no tab dot, no popup).
 [ "$looking" = 1 ] && exit 0
 
 # A bare bell must not hide a more useful dot (done / wait / fail); every other event overwrites.
