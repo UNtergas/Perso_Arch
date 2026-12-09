@@ -80,7 +80,7 @@ An old default server can be replaced after the user has finished and exited all
 - **Divider**: `pane-border-indicators` is `colour` (only the half of the divider next to the active pane is dark). The arrow on the divider of two-pane windows (`both`, set per window by hooks on `window-layout-changed` / `after-new-window`) was removed because the pane numbers on the borders show the active pane; `tmux.conf` unsets any leftover per-window `both` with a `run-shell` loop when it is loaded.
 - **Borders**: heavy lines, active `#4a6a6a`, inactive `#f0f4f4` (the inactive number label is `#f4f7f7` with `#7a8a8a` text). nvim and kvim use the same teal for the active window.
 - **Statusline**: left = OS icon + user, mode label (grey `NORMAL`, yellow `PREFIX`, blue `COPY`, grey `ZOOM`),
-  pane n/total, running command. Right (`status-justify right` puts the window tabs there) = tabs, time, then
+  pane n/total, running command. Middle (`status-justify centre` puts the window tabs there); right = time, then
   `<name>` with an icon on the same dark colour as the user. The key hints are in the `Alt-e` dropdown.
 - **The `Alt-e` dropdown**: the real prefix is off (`set -g prefix None`). `Alt-e` is a root key (`bind -n M-e`) that opens a
   popup running `~/.tmux/which-key.sh`. The script prints the key list, reads one key, closes, and then runs

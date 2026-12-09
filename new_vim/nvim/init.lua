@@ -1593,7 +1593,7 @@ require("lazy").setup({
               if _G.githist_label(name) then return _G.githist_label(name) end
               if vim.bo.filetype == "oil" then return (name:gsub("^oil://", "")) end
               if vim.bo.buftype ~= "" then return vim.fn.expand("%:t") end
-              -- long path: keep the start (~/Tuan) and the end (folder/file), the middle becomes …
+              -- long path: keep the start (~/Tuan) and the end (folder/file), the middle becomes "..." (three dots, not the … glyph: in Iosevka it is drawn wider than its cell and crowds the next /)
               local path = vim.fn.fnamemodify(name, ":p:~")
               local budget = math.max(30, vim.o.columns - 70) -- room left beside branch / mode / the centred lsp / right items
               if vim.fn.strchars(path) <= budget then return path end
@@ -1604,10 +1604,10 @@ require("lazy").setup({
               local tail = segs[#segs]
               for i = #segs - 1, nhead + 1, -1 do
                 local try = segs[i] .. "/" .. tail
-                if vim.fn.strchars(head .. "/\u{2026}/" .. try) > budget then break end
+                if vim.fn.strchars(head .. "/.../" .. try) > budget then break end
                 tail = try
               end
-              return head .. "/\u{2026}/" .. tail
+              return head .. "/.../" .. tail
             end, color = { fg = "#e6e0d4" }, padding = { left = 1, right = 0 } },
             { function() return vim.trim(_G.flags_status()) end, color = { fg = "#d29a5c", gui = "bold" } }, -- [+] [RO] ...
           },
