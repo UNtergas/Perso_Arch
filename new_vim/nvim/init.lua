@@ -716,6 +716,8 @@ require("lazy").setup({
         "rust_analyzer",
         "marksman", -- markdown: links, headings, references, rename
         "dockerls", -- Dockerfile: completion, hover, warnings
+        "lua_ls", -- Lua: syntax errors, undefined variables (set up for editing the nvim config below)
+        "bashls", -- shell scripts: bash-language-server, which also runs shellcheck (installed on the system) for the diagnostics
         "yamlls", -- YAML, checked against the SchemaStore schema that matches the file name (docker compose, .gitlab-ci.yml, GitHub Actions...)
       },
 
@@ -753,6 +755,25 @@ require("lazy").setup({
             includeCompletionsWithInsertText = true,
             includeCompletionsForImportStatements = true,
             allowIncompleteCompletions = true,
+          },
+        },
+      })
+
+      -- lua_ls: knows the nvim API (`vim` is not an "undefined global"), LuaJIT syntax, the runtime files for completion and hover
+      vim.lsp.config("lua_ls", {
+        -- a project root as usual, else the file's own folder: lua_ls reports nothing for a loose file with no workspace
+        root_dir = function(bufnr, on_dir)
+          local root = vim.fs.root(bufnr, { ".luarc.json", ".luarc.jsonc", ".stylua.toml", "stylua.toml", "selene.toml", "selene.yml", ".git" })
+          on_dir(root or vim.fs.dirname(vim.api.nvim_buf_get_name(bufnr)))
+        end,
+        settings = {
+          Lua = {
+            runtime = { version = "LuaJIT" },
+            -- the two type-check rules flag valid nvim calls (autocmd event lists, option tables): keep syntax errors, undefined
+            -- variables, unused locals and the rest
+            diagnostics = { globals = { "vim", "Snacks" }, disable = { "assign-type-mismatch", "param-type-mismatch" } },
+            workspace = { checkThirdParty = false, library = { vim.env.VIMRUNTIME } },
+            telemetry = { enable = false },
           },
         },
       })
@@ -1535,14 +1556,14 @@ require("lazy").setup({
           lualine_a = {
             edge,
             {
-              "mode", -- two letters: NO / IN / VI / VL / VB / RE / CM ... (the project name is in the winbar); RZ while C-w r is on
+              "mode", -- three letters: NOR / INS / VIS / V-L / V-B / REP / CMD ... (the project name is in the winbar); RSZ while C-w r is on
               fmt = function(name)
-                if vim.b.markdown_view then return "PV" end
-                if vim.g.resize_mode then return "RZ" end
+                if vim.b.markdown_view then return "PRV" end
+                if vim.g.resize_mode then return "RSZ" end
                 local short = ({
-                  NORMAL = "NO", ["O-PENDING"] = "OP", VISUAL = "VI", ["V-LINE"] = "VL", ["V-BLOCK"] = "VB",
-                  SELECT = "SE", ["S-LINE"] = "SL", ["S-BLOCK"] = "SB", INSERT = "IN", REPLACE = "RE", ["V-REPLACE"] = "VR",
-                  COMMAND = "CM", EX = "EX", MORE = "MO", CONFIRM = "CF", SHELL = "SH", TERMINAL = "TE",
+                  NORMAL = "NOR", ["O-PENDING"] = "OPR", VISUAL = "VIS", ["V-LINE"] = "V-L", ["V-BLOCK"] = "V-B",
+                  SELECT = "SEL", ["S-LINE"] = "S-L", ["S-BLOCK"] = "S-B", INSERT = "INS", REPLACE = "REP", ["V-REPLACE"] = "V-R",
+                  COMMAND = "CMD", EX = "EX", MORE = "MOR", CONFIRM = "CNF", SHELL = "SHL", TERMINAL = "TRM",
                 })[name] or name
                 local rec = vim.fn.reg_recording()
                 if rec ~= "" then return "\u{f111} @" .. rec end -- recording a macro: only the red dot + register (the colour is red)
@@ -1589,13 +1610,13 @@ require("lazy").setup({
               return head .. "/\u{2026}/" .. tail
             end, color = { fg = "#e6e0d4" }, padding = { left = 1, right = 0 } },
             { function() return vim.trim(_G.flags_status()) end, color = { fg = "#d29a5c", gui = "bold" } }, -- [+] [RO] ...
-            { function() return "%=" end, padding = 0 }, -- what follows is centred
-            { "lsp_status", icon = "\u{f085}", symbols = { spinner = {}, done = "", separator = " " }, color = { fg = "#625b53" } }, -- attached server names, dim
           },
-          -- right side: resize hint / search count, indent (click to change), then line:col and percent in the mode colour (no ▊ on this end)
+          -- right side: resize hint / search count, the language servers (dim) right before the indent (click it to change), then line:col
+          -- in the mode colour (no ▊ on this end)
           lualine_x = {
             { function() return vim.g.resize_mode and "h j k l resize   = equal   Esc done" or "" end },
             { "searchcount", maxcount = 999, timeout = 100 },
+            { "lsp_status", icon = "\u{f085}", symbols = { spinner = {}, done = "", separator = " " }, color = { fg = "#625b53" } }, -- attached server names, dim
             { function() return _G.indent_label() end, on_click = function() _G.indent_choose() end, color = { fg = "#999187" } },
             -- line:column only (no percentage / Top / Bot): 372:7
             {
@@ -1611,13 +1632,13 @@ require("lazy").setup({
     end,
   },
   { -- ( { [ close themselves: typing the opening one inserts the pair with the cursor between; typing the closing one steps over it,
-    -- Backspace on an empty pair removes both, and Enter between { } opens an indented line. Brackets only: no quotes or backticks.
+    -- Backspace on an empty pair removes both, and Enter between { } opens an indented line. Double quotes pair too; single quotes and backticks do not.
     "windwp/nvim-autopairs",
     event = "InsertEnter",
     config = function()
       local npairs = require("nvim-autopairs")
       npairs.setup({ check_ts = true }) -- treesitter: no pair inside a string or comment where it would be wrong
-      for _, q in ipairs({ "'", '"', "`" }) do npairs.remove_rule(q) end
+      for _, q in ipairs({ "'", "`" }) do npairs.remove_rule(q) end -- only " pairs: ' is an apostrophe in prose, ` stays manual
     end,
   },
   { -- JSX / HTML: typing <div> adds </div>, typing </ completes the closing tag, renaming an opening tag renames its closing tag
