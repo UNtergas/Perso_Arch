@@ -33,7 +33,40 @@ case "$action" in
   size-col|size-row) # this pane takes N x 10% of its column's height (size-col) / its row's width (size-row)
     if [ "$action" = size-col ]; then printf ' height of the column, 1-9 = 10%%-90%%: '; flag=y; else printf ' width of the row, 1-9 = 10%%-90%%: '; flag=x; fi
     IFS= read -rsn1 key || exit 0
-    case "$key" in [1-9]) tmux resize-pane -t "$target" -"$flag" "${key}0%" ;; esac
+    case "$key" in
+      [1-9])
+        # resize-pane -x 50% is 50% of the WINDOW. The row / column is the nearest layout container of the pane that runs the same
+        # way (side by side for the width, stacked for the height), so the size is worked out from the layout tree (tmux 3.8 prints
+        # it as JSON) and given as cells. The pane's own border row (pane-border-status) is taken off for the height. On a tmux
+        # without the JSON layout, or when the pane has no such container, it falls back to the plain percentage.
+        cells=$(tmux display-message -p -t "$target" '#{window_layout}|#{pane_width}|#{pane_height}' | python3 -I -c '
+import json, sys
+layout, pw, ph = sys.stdin.read().strip().rsplit("|", 2)
+flag, n, pid = sys.argv[1:4]
+try:
+    root = json.loads(layout)["L"]
+except Exception:
+    sys.exit(0)
+def find(cell, path):
+    if cell["t"] == "p":
+        return path + [cell] if cell.get("I") == pid else None
+    for kid in cell.get("c", []):
+        found = find(kid, path + [cell])
+        if found:
+            return found
+path = find(root, [])
+if not path:
+    sys.exit(0)
+leaf = path[-1]
+want, dim = ("h", "w") if flag == "x" else ("v", "h")
+box = next((c for c in reversed(path[:-1]) if c["t"] == want), None)
+if box is None:
+    sys.exit(0)
+own = int(pw) if flag == "x" else int(ph)
+print(max(round(int(n) / 10 * box[dim]) - (leaf[dim] - own), 1))
+' "$flag" "$key" "$target")
+        if [ -n "$cells" ]; then tmux resize-pane -t "$target" -"$flag" "$cells"; else tmux resize-pane -t "$target" -"$flag" "${key}0%"; fi ;;
+    esac
     exit 0 ;;
   window-number)
     printf ' window (1-9): '

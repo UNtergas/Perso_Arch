@@ -63,6 +63,7 @@ new window instead. It opens the same name dialog first (prefilled `side` for `a
 | `C` | Make this pane fill its row (95% of the width); the panes it squeezes show `ROW`. Press again on the same pane to restore |
 | `s` `N` | This pane takes `N` x 10% of its column's height, `N` = `1`..`9` (`s 3` = 30%, `s 9` = 90%; the other panes in the column share the rest). A small popup asks for the number; any other key cancels. Same column as `c` |
 | `S` `N` | Same for the width of its row, like `C`: `S 2` = 20%, `S 5` = 50% |
+| | The percentage is of the pane's own row or column, not of the whole window: the group of panes side by side (for `S`) or stacked (for `s`) that it sits in, so in a window with a full-height pane on the right, `S 5` on a bottom-left pane is half of the left area, not half of the window |
 | `x` | Close this pane (popup confirmation: y confirms, any other key cancels) |
 | `D` | Close all the other panes of this window, keep this one (like `Ctrl-w o` in vim). Popup confirmation shows how many will close: y confirms, any other key cancels. The programs in them end, so an nvim with unsaved changes loses them |
 | `b` | Turn the pane numbers on / off for this window. On by default: every pane has its number (the one `1`..`9` and `q` use) on its top border, dark on the active pane |
