@@ -32,3 +32,7 @@ When the user asks to set up tmux on a machine, or to work on its config, read `
 ## zsh (`new_zsh/`)
 
 When the user asks to set up zsh or fzf on a machine, or to work on its config, read `new_zsh/SETUP_FOR_CLAUDE.md` first. `new_zsh/KEY_GUIDE.md` lists the keys.
+
+## Fonts (`new_fonts/`)
+
+When the user asks to set up fonts on a machine, or to change the font, read `new_fonts/SETUP_FOR_CLAUDE.md` first. The system uses Iosevka Nerd Font; it has the install steps, the fontconfig file (`new_fonts/fonts.conf`), the per-app settings and how to undo.
