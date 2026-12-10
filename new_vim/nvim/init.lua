@@ -180,7 +180,8 @@ function _G.fold_click()
   vim.api.nvim_win_set_cursor(0, { m.line, 0 })
   pcall(vim.cmd, "normal! za")
 end
-vim.opt.statuscolumn = "%@v:lua.fold_click@%{v:lua.fold_icon()}%X %s%=%l "
+-- the cursor line's number (in the active window) uses CursorLineNr, which follows the mode colour; the others use LineNr
+vim.opt.statuscolumn = "%@v:lua.fold_click@%{v:lua.fold_icon()}%X %s%=%{%v:relnum==0&&g:actual_curwin==win_getid()?'%#CursorLineNr#':'%#LineNr#'%}%l "
 
 -- keep the cursor a few lines from the edge: the sticky function header
 -- (treesitter-context) needs room above the cursor to show
@@ -371,6 +372,8 @@ require("lazy").setup({
         callback = function()
           local set = vim.api.nvim_set_hl
           set(0, "Visual", { bg = "#3d5a6b", bold = true })
+          -- the bracket under the cursor and its partner: a filled box (tender's was just red text); no fg, so the rainbow colour stays
+          set(0, "MatchParen", { bg = "#5a5346", bold = true })
           set(0, "Search", { bg = "#715b2f", fg = "#ffffff" })
           set(0, "CurSearch", { bg = "#ffc24b", fg = "#282828" })
           set(0, "IncSearch", { bg = "#ffc24b", fg = "#282828" })
@@ -400,6 +403,9 @@ require("lazy").setup({
             local h = vim.api.nvim_get_hl(0, { name = name, link = false })
             if h.bg == 0x282828 then h.bg = 0x1b1a1a; set(0, name, h) end
           end
+          -- the buffer text uses the Gruber Darker colours (lua/gruber_buffer.lua); :BufferTheme tender gives tender's own back
+          local ok, err = pcall(function() require("gruber_buffer").apply() end)
+          if not ok then vim.notify("gruber_buffer: " .. tostring(err), vim.log.levels.WARN) end
         end,
       })
       vim.cmd.colorscheme("tender")
@@ -1192,7 +1198,8 @@ require("lazy").setup({
     opts = { short_file_names = true, show_depth = false }, -- no order_buffers: the list keeps its order (new buffers go to the end), you reorder it by hand
   },
 
-  -- Indent guides: light gray everywhere; only the guide of the block the cursor is in gets its level colour
+  -- Indent guides: every block has a very dim thin line; the block the cursor is in gets a dashed soft-gray line with a soft-gray underline
+  -- on its opening / closing lines. (The six IblL1..6 colours stay: rainbow-delimiters uses them for the brackets.)
   {
     "lukas-reineke/indent-blankline.nvim",
     enabled = not vim.g.vscode,
@@ -1206,12 +1213,12 @@ require("lazy").setup({
       -- see its spec below), the scope guide and the underline on the opening / closing line all take the colour of the
       -- bracket that opens the scope. ibl draws the underline itself as { underline, sp = guide colour }.
       hooks.register(hooks.type.HIGHLIGHT_SETUP, function()
-        vim.api.nvim_set_hl(0, "IblIndent", { fg = "#2f2c29" })
+        vim.api.nvim_set_hl(0, "IblIndent", { fg = "#252321" }) -- very dim gray (the page is #1b1a1a)
+        vim.api.nvim_set_hl(0, "IblScopeGray", { fg = "#968f84" }) -- the current block's dashed line and its underline (ibl derives the underline from this fg)
         for k, name in ipairs(names) do
           vim.api.nvim_set_hl(0, name, { fg = colors[k] })
         end
       end)
-      hooks.register(hooks.type.SCOPE_HIGHLIGHT, hooks.builtin.scope_highlight_from_extmark)
       -- ibl only counts functions and statement blocks as scopes by default, so inside `where: { ... }` it
       -- jumped up to the whole method. Add the other bracket pairs, so the innermost { } [ ] ( ) is the scope.
       local brackets = {
@@ -1219,17 +1226,15 @@ require("lazy").setup({
         "switch_body", "object_pattern", "object_type", "named_imports",
       }
       ibl.setup({
-        indent = { char = "│", highlight = "IblIndent" }, -- inactive guides: thin, light gray
+        indent = { char = "│", highlight = "IblIndent" }, -- the other blocks: a thin, very dim gray line (a space or "" would hide them; "" also switches ibl off, scope included)
         -- the scope is the bracket pair / block (treesitter) around the cursor; a list here is picked by its
         -- depth, so level 1 is red, level 2 yellow... as before. Its guide is the thick ▎ in the same tint as
         -- the band on the opening line (the "underline" groups above), so the two read as one shape.
         scope = {
           enabled = true,
-          highlight = names,
-          -- left one-eighth block: thin, flush with the left edge of its cell, so it meets
-          -- the underline on the opening line, which starts at the same column.
-          -- ▏ 1/8, ▎ 2/8, ▍ 3/8, ▌ 4/8 of the cell width
-          char = "▏",
+          highlight = "IblScopeGray",
+          -- dashed vertical line (╎ light double dash; ┆ is the triple-dash one)
+          char = "╎",
           show_start = true,
           show_end = true,
           include = { node_type = { typescript = brackets, tsx = brackets, javascript = brackets } },
@@ -1539,6 +1544,12 @@ require("lazy").setup({
         return mode_a[key].bg
       end
       local function in_mode(bold) return function() return { fg = mode_fg(), bg = bg_c, gui = bold and "bold" or nil } end end
+      -- the line number of the cursor line in the gutter takes the same colour as the mode (and the macro / preview / resize colours)
+      local function sync_cursor_nr() vim.api.nvim_set_hl(0, "CursorLineNr", { fg = mode_fg(), bold = true }) end
+      sync_cursor_nr()
+      vim.api.nvim_create_autocmd({ "ModeChanged", "RecordingEnter", "RecordingLeave", "ColorScheme", "BufEnter", "WinEnter" }, {
+        callback = function() vim.schedule(sync_cursor_nr) end, -- scheduled: reg_recording() is only set once the event is done
+      })
       local edge = { function() return "\u{258a}" end, padding = 0, color = in_mode(false) } -- ▊
       -- "#rrggbb" foreground of a highlight group (lualine wants a hex string, not the number nvim returns)
       _G.hl_hex = function(name)

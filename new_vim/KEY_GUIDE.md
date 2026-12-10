@@ -259,6 +259,10 @@ Scrolling down is gone with `C-d` and `C-f`. Use `}`, `G` or `C-e`.
 
 One tab per nvim: the keys that open a tab are removed (Oil, Telescope, `C-w T`). Move between files with buffers (`C-b`) and Harpoon. The merge tool (`SPC g m`) still opens its own tab, and `SPC g q` closes it.
 
+## Colours
+
+The buffer text uses the Gruber Darker colours (`lua/gruber_buffer.lua`): brown comments, green strings, lilac variables, yellow keywords, blue-grey functions, grey-green types and constants. The background, statusline, brackets, popups, search and diagnostics keep the tender theme. `:BufferTheme tender` gives tender's own text colours back, `:BufferTheme gruber` returns to Gruber Darker. `:Theme <name>` still switches the whole scheme for the session.
+
 ## Gutter marks
 
 Left to right: fold arrow, one sign column, line number.
