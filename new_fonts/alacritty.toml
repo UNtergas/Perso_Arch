@@ -16,7 +16,8 @@ foreground = "#ddd7cc"
 
 [window]
 decorations = "None"
-padding = { x = 2, y = 2 }
+padding = { x = 4, y = 1 }
+dynamic_padding = true
 opacity = 1.0
 
 [scrolling]

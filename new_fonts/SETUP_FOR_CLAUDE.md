@@ -24,7 +24,7 @@ most native apps) follows. Check with `fc-match monospace` and `fc-match sans-se
 
 | App | File / command | Value |
 |---|---|---|
-| Alacritty | `~/.config/alacritty/alacritty.toml`, a `[font]` table before `[window]` | normal / bold / italic / bold_italic `Iosevka Nerd Font Mono` (styles Regular, Bold, Italic, Bold Italic), `size = 12.0` ; window `padding = { x = 2, y = 2 }` (fixed and small: the leftover pixels of the window size stay at the bottom / right). A copy of the whole file is `new_fonts/alacritty.toml` (it imports `~/.config/alacritty/dank-theme.toml`, which DMS writes) |
+| Alacritty | `~/.config/alacritty/alacritty.toml`, a `[font]` table before `[window]` | normal / bold / italic / bold_italic `Iosevka Nerd Font Mono` (styles Regular, Bold, Italic, Bold Italic), `size = 12.0` ; window `padding = { x = 4, y = 1 }` with `dynamic_padding = true` (the leftover pixels are split evenly between top and bottom, left and right). A copy of the whole file is `new_fonts/alacritty.toml` (it imports `~/.config/alacritty/dank-theme.toml`, which DMS writes) |
 | DMS | `~/.config/DankMaterialShell/settings.json` | `fontFamily` `Iosevka Nerd Font`, `monoFontFamily` `Iosevka Nerd Font Mono` |
 | GTK 3 | `~/.config/gtk-3.0/settings.ini` | `gtk-font-name=Iosevka Nerd Font 11` |
 | GTK 4 / libadwaita | `gsettings set org.gnome.desktop.interface` | `font-name 'Iosevka Nerd Font 11'`, `monospace-font-name 'Iosevka Nerd Font Mono 11'`, `document-font-name 'Iosevka Nerd Font 12'` |
