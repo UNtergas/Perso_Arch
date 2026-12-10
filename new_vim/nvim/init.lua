@@ -1619,7 +1619,7 @@ require("lazy").setup({
                 tail = try
               end
               return head .. "/.../" .. tail
-            end, color = { fg = "#e6e0d4" }, padding = { left = 1, right = 0 } },
+            end, color = { fg = "#ddd7cc" }, padding = { left = 1, right = 0 } },
             { function() return vim.trim(_G.flags_status()) end, color = { fg = "#d29a5c", gui = "bold" } }, -- [+] [RO] ...
           },
           -- right side: resize hint / search count, the language servers (dim) right before the indent (click it to change), then line:col

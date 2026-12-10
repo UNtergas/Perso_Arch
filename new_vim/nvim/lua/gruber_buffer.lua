@@ -5,7 +5,7 @@
 local M = {}
 
 local c = {
-  fg = "#e6e0d4", fg1 = "#e6e0d4", -- the statusline path white (Gruber's own #e4e4e4 / #f4f4ff is cooler)
+  fg = "#ddd7cc", fg1 = "#ddd7cc", -- halfway between the terminal white #d4cec4 and the statusline path white #e6e0d4
   red = "#f43841", green = "#73d936", yellow = "#ffdd33", brown = "#cc8c3c",
   quartz = "#95a99f", niagara = "#96a6c8", wisteria = "#b49cff",
 }

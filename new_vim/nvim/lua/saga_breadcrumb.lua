@@ -60,7 +60,7 @@ local function colors()
   local bg = bar.bg or 0x282828
   api.nvim_set_hl(0, "BarModified", { fg = 0xe0d48e, bg = PATH_BG })
   -- the path takes the theme's comment colour, on its own light background, ending with an arrow into the bar
-  api.nvim_set_hl(0, "BarPath", { fg = 0xb8b1a6, bg = PATH_BG })
+  api.nvim_set_hl(0, "BarPath", { fg = 0xddd7cc, bg = PATH_BG })
   -- error (red) / warning (amber) count, on the path block; the same red as the old tab indicator
   local err = api.nvim_get_hl(0, { name = "DiagnosticError", link = false }).fg or 0xf43753
   api.nvim_set_hl(0, "BarDiagError", { fg = err, bg = PATH_BG, bold = true })

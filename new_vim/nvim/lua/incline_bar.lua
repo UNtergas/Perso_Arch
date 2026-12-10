@@ -6,7 +6,7 @@
 local M = {}
 local api = vim.api
 
-local FOCUS_BG, FOCUS_FG, DIM, SEP = "#2c353d", "#eee8de", "#7d776e", "#6a6560"
+local FOCUS_BG, FOCUS_FG, DIM, SEP = "#2c353d", "#ddd7cc", "#7d776e", "#6a6560"
 local ERR, WARN = "#f43753", "#e0d48e"
 local mode_key = { n = "normal", i = "insert", v = "visual", V = "visual", ["\22"] = "visual", s = "visual", S = "visual", R = "replace", c = "command", t = "insert" }
 

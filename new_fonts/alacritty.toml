@@ -10,9 +10,13 @@ italic = { family = "Iosevka Nerd Font Mono", style = "Italic" }
 bold_italic = { family = "Iosevka Nerd Font Mono", style = "Bold Italic" }
 size = 12.0
 
+# text colour: halfway between the DMS theme white (#d4cec4, dank-theme.toml) and the nvim path white; this file wins over the import
+[colors.primary]
+foreground = "#ddd7cc"
+
 [window]
 decorations = "None"
-padding = { x = 6, y = 4 }
+padding = { x = 2, y = 2 }
 opacity = 1.0
 
 [scrolling]

@@ -8,6 +8,7 @@ scripts next to it in `~/.tmux/`. Without them `[` / `]` do nothing or print err
 | Config | `new_tmux/tmux.conf` | `~/.tmux.conf` |
 | `[` / `]` consume-or-expel panes | `new_tmux/pane-col.sh` | `~/.tmux/pane-col.sh` (executable) |
 | copy-mode `s` flash jump (needs `python3`) | `new_tmux/flash.py` | `~/.tmux/flash.py` (executable) |
+| copy-mode `i'` `i"` `` i` `` and `yi'` ... (needs `python3`) | `new_tmux/copy-quote.sh` | `~/.tmux/copy-quote.sh` (executable) |
 | The `Alt-e` key dropdown | `new_tmux/which-key.sh` | `~/.tmux/which-key.sh` (executable) |
 | New-window name dialog (`N`, `a`, `d`) | `new_tmux/ask-name.sh` | `~/.tmux/ask-name.sh` (executable) |
 | Rename/close/command popups | `new_tmux/dialog.sh` | `~/.tmux/dialog.sh` (executable) |
@@ -58,7 +59,7 @@ An old default server can be replaced after the user has finished and exited all
 ## 2. Install
 
 1. Back up an existing `~/.tmux.conf`.
-2. `mkdir -p ~/.tmux && cp new_tmux/pane-col.sh new_tmux/flash.py new_tmux/which-key.sh new_tmux/ask-name.sh new_tmux/dialog.sh new_tmux/notify.sh new_tmux/notifications.sh new_tmux/notif-read.sh new_tmux/equalize.sh new_tmux/expand.py ~/.tmux/ && chmod +x ~/.tmux/*.sh ~/.tmux/expand.py`
+2. `mkdir -p ~/.tmux && cp new_tmux/pane-col.sh new_tmux/flash.py new_tmux/copy-quote.sh new_tmux/which-key.sh new_tmux/ask-name.sh new_tmux/dialog.sh new_tmux/notify.sh new_tmux/notifications.sh new_tmux/notif-read.sh new_tmux/equalize.sh new_tmux/expand.py ~/.tmux/ && chmod +x ~/.tmux/*.sh ~/.tmux/expand.py`
 3. `cp new_tmux/tmux.conf ~/.tmux.conf`
 4. Inside tmux: `tmux source ~/.tmux.conf`, or start a fresh server (see the reload note below).
 5. Enable relative line numbers by default: the config must contain `setw -g copy-mode-line-numbers relative`.

@@ -165,6 +165,8 @@ The mode uses vi keys. Selecting and copying:
 | `v` or `Space` | Start selecting |
 | `V` | Select whole lines |
 | `iw` (or `v` `i` `w`) | Select the whole word under the cursor, from anywhere inside it (like `viw` in vim; plain `v` then `w` only moves to the next word). The word borders are tmux's `word-separators` |
+| `i'` `i"` `` i` `` (or `v` first) | Select the text inside the quotes around the cursor on this line, or the next pair after it (like `vi'` in vim). An escaped quote does not count. Needs `python3` and `~/.tmux/copy-quote.sh` |
+| `yy` / `yiw` / `yi'` `yi"` ``yi` `` | Yank the line / the word / the text inside the quotes straight to the system clipboard, without a selection first (`y` alone with nothing selected waits for the next key; with a selection it yanks as before) |
 | `Ctrl-v` | Block (rectangle) selection |
 | `o` | Jump to the other end of the selection |
 | `y` | Copy to the system clipboard and leave (`wl-copy` on Wayland, `xclip` on X11) |
