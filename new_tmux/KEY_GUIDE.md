@@ -1,7 +1,7 @@
 # tmux
 
 Config: `tmux.conf` (live copy: `~/.tmux.conf`). Tested on tmux 3.8 in Alacritty.
-The status bar is at the bottom, a powerline / evil mix on one background (clearly lighter than the page, so it stands out and does not look like the nvim lualine). At the left is the session name in a grey slanted block, then the bell, the user, the pane count and the running command. The window tabs are flat dim text; the current one is a grey block with a notch `>` on its left and an arrow `>` on its right and bold text in the mode colour (it changes with the mode), no underline. At the right are the clock and the mode word in a filled slanted block in the mode colour (blue normal, light yellow prefix, yellow copy, green zoom, peach resize). Its icons and the arrow / slant shapes need a Nerd Font.
+The status bar is at the bottom, a powerline / evil mix on one background (clearly lighter than the page, so it stands out and does not look like the nvim lualine). At the left is the session name in a grey slanted block, then the bell, then the window tabs right after it. The window tabs are flat dim text; the current one is a grey block with a notch `>` on its left and an arrow `>` on its right and bold text in the mode colour (it changes with the mode), no underline. At the right are the pane count and the running command (nvim, zsh, claude ...), the clock and the mode word in a filled slanted block in the mode colour (blue normal, light yellow prefix, yellow copy, green zoom, peach resize). Its icons and the arrow / slant shapes need a Nerd Font.
 
 ## Install
 
