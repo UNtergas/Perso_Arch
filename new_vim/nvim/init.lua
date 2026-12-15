@@ -186,12 +186,14 @@ vim.opt.statuscolumn = "%@v:lua.fold_click@%{v:lua.fold_icon()}%X %s%=%{%v:relnu
 -- highlighted (cursor line) number stayed on the old line. Redraw the status column ourselves when it is off.
 vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
   callback = function()
-    if not vim.o.relativenumber then vim.api.nvim__redraw({ win = 0, statuscolumn = true }) end
+    if not vim.o.relativenumber and vim.api.nvim_win_get_config(0).relative == "" then vim.api.nvim__redraw({ win = 0, statuscolumn = true }) end
   end,
 })
-vim.api.nvim_create_autocmd({ "WinEnter", "BufWinEnter" }, {
+vim.api.nvim_create_autocmd("WinEnter", {
   callback = function()
-    if not vim.o.relativenumber then vim.api.nvim__redraw({ statuscolumn = true, valid = false }) end
+    -- not for floating windows (the completion menu, hovers ...): redrawing every window for each of those made the statusline flicker
+    if vim.o.relativenumber or vim.api.nvim_win_get_config(0).relative ~= "" then return end
+    vim.api.nvim__redraw({ statuscolumn = true })
   end,
 })
 
