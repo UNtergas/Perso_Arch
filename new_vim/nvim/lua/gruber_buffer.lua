@@ -1,7 +1,7 @@
 -- Gruber Darker colours (https://elpa.nongnu.org/nongnu/gruber-darker-theme.html, palette from its nvim port) for the TEXT of the buffer only:
 -- comments, strings, keywords, functions, types, constants, variables. Everything else keeps the current theme: the background (#1b1a1a),
 -- statusline, brackets / delimiters (and rainbow-delimiters), popups, borders, cursor line, search, diagnostics, git signs.
--- Applied from the tender ColorScheme hook in init.lua; :BufferTheme gruber | tender switches between this and tender's own syntax colours.
+-- Off by default. :BufferTheme gruber turns it on (through the tender ColorScheme hook in init.lua), :BufferTheme tender turns it off.
 local M = {}
 
 local c = {
@@ -11,7 +11,7 @@ local c = {
 }
 
 function M.apply()
-  if vim.g.buffer_theme == "tender" then return end
+  if vim.g.buffer_theme ~= "gruber" then return end -- off by default: tender's own colours
   local set = vim.api.nvim_set_hl
   local function fg(group, color, extra) set(0, group, vim.tbl_extend("force", { fg = color }, extra or {})) end
   -- the editor text colour; the background stays as the current theme set it

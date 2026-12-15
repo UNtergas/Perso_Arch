@@ -417,7 +417,7 @@ require("lazy").setup({
             local h = vim.api.nvim_get_hl(0, { name = name, link = false })
             if h.bg == 0x282828 then h.bg = 0x1b1a1a; set(0, name, h) end
           end
-          -- the buffer text uses the Gruber Darker colours (lua/gruber_buffer.lua); :BufferTheme tender gives tender's own back
+          -- optional Gruber Darker colours for the buffer text (lua/gruber_buffer.lua), only after :BufferTheme gruber
           local ok, err = pcall(function() require("gruber_buffer").apply() end)
           if not ok then vim.notify("gruber_buffer: " .. tostring(err), vim.log.levels.WARN) end
         end,
@@ -1227,7 +1227,7 @@ require("lazy").setup({
       -- see its spec below), the scope guide and the underline on the opening / closing line all take the colour of the
       -- bracket that opens the scope. ibl draws the underline itself as { underline, sp = guide colour }.
       hooks.register(hooks.type.HIGHLIGHT_SETUP, function()
-        vim.api.nvim_set_hl(0, "IblIndent", { fg = "#252321" }) -- very dim gray (the page is #1b1a1a)
+        vim.api.nvim_set_hl(0, "IblIndent", { fg = "#2b2926" }) -- very dim gray (the page is #1b1a1a)
         vim.api.nvim_set_hl(0, "IblScopeGray", { fg = "#968f84" }) -- the current block's dashed line and its underline (ibl derives the underline from this fg)
         for k, name in ipairs(names) do
           vim.api.nvim_set_hl(0, name, { fg = colors[k] })
