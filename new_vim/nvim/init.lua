@@ -182,6 +182,18 @@ function _G.fold_click()
 end
 -- the cursor line's number (in the active window) uses CursorLineNr, which follows the mode colour; the others use LineNr
 vim.opt.statuscolumn = "%@v:lua.fold_click@%{v:lua.fold_icon()}%X %s%=%{%v:relnum==0&&g:actual_curwin==win_getid()?'%#CursorLineNr#':'%#LineNr#'%}%l "
+-- With 'relativenumber' on, every cursor move redraws the whole number column; with it off nvim only redraws the lines that changed, so the
+-- highlighted (cursor line) number stayed on the old line. Redraw the status column ourselves when it is off.
+vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
+  callback = function()
+    if not vim.o.relativenumber then vim.api.nvim__redraw({ win = 0, statuscolumn = true }) end
+  end,
+})
+vim.api.nvim_create_autocmd({ "WinEnter", "BufWinEnter" }, {
+  callback = function()
+    if not vim.o.relativenumber then vim.api.nvim__redraw({ statuscolumn = true, valid = false }) end
+  end,
+})
 
 -- keep the cursor a few lines from the edge: the sticky function header
 -- (treesitter-context) needs room above the cursor to show
