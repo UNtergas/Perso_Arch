@@ -20,7 +20,7 @@ row "arrows"     "move the pane (swap with its neighbour)"
 row "H J K L"    "resize (10% steps)"
 row "="          "equal sizes for the whole window"
 row "\\  -"      "split side by side / stacked"
-row "1..9"       "jump to pane N (the numbers q shows)"
+row "1..9"       "jump to pane N (the numbers q / Alt-q shows)"
 row "z"          "zoom, again to restore"
 row "x  D"       "close the pane / close all the other panes"
 row "s 1..9"     "this pane takes 10%..90% of its column height"
@@ -30,7 +30,7 @@ row "n"          "focus mode: pane on top, others below"
 row "c"          "fill the column (COLUMN), again to restore"
 row "C"          "fill the row (ROW), again to restore"
 row "[  ]"       "consume into / expel from a column"
-row "b"          "pane numbers on / off"
+row "b"          "pane number labels on / off (off by default)"
 sec "Windows"
 row "N"          "new window (name dialog)"
 row "o  p"       "previous / next window"
@@ -62,6 +62,7 @@ case "$k" in
       "[B"|"OB") name=Down ;;
       "[C"|"OC") name=Right ;;
       "[D"|"OD") name=Left ;;
+      q*)        name=q ;; # Alt-q = q: the pane numbers overlay (Alt-e, then Alt-q)
       e*)        name=e ;; # Alt-e again = the same as e: the go-to-window dialog (a second Alt-e without letting go of Alt)
       *)         exit 0 ;;
     esac ;;

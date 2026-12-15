@@ -66,7 +66,7 @@ new window instead. It opens the same name dialog first (prefilled `side` for `a
 | | The percentage is of the pane's own row or column, not of the whole window: the group of panes side by side (for `S`) or stacked (for `s`) that it sits in, so in a window with a full-height pane on the right, `S 5` on a bottom-left pane is half of the left area, not half of the window |
 | `x` | Close this pane (popup confirmation: y confirms, any other key cancels) |
 | `D` | Close all the other panes of this window, keep this one (like `Ctrl-w o` in vim). Popup confirmation shows how many will close: y confirms, any other key cancels. The programs in them end, so an nvim with unsaved changes loses them |
-| `b` | Turn the pane numbers on / off for this window. On by default: every pane has its number (the one `1`..`9` and `q` use) on its top border, dark on the active pane |
+| `b` | Turn the pane numbers on / off for this window. Off by default. When on, every pane has its number (the one `1`..`9`, `q` and `Alt-q` use) on its top border, dark on the active pane |
 
 **Lanes.** The lane of a `c` expansion is the strip of panes that share the pane's columns (they get squeezed); for `C` it is the panes that share its rows. Every pane in the lane shows `COLUMN` (mint) or `ROW` (rose) in the statusline mode label. Expansions whose lanes do not touch live side by side: in a 2x2, `c` on both top panes works. A new expansion whose lane shares a pane with an existing one replaces it (the old one is restored first), so a pane is never under two rules. Pressing `c` / `C` on a squeezed pane makes that pane the expansion instead. `=` forgets all of them. Restoring returns each pane in the lane to its saved size.
 
@@ -90,7 +90,7 @@ for rows: use it on one of the two bottom terminals of the `a 2` preset.
 | `{` / `}` | Swap this pane with the previous / next one |
 | `!` | Break this pane out into its own window |
 | `;` | Last (previously active) pane |
-| `q` | Show pane numbers (press a number to jump to it) |
+| `q`, or `Alt-q` | Show big pane numbers in every pane for a moment (press a number to jump to it) |
 | `"` / `%` | Stock splits (stacked / side by side). They do not keep the directory, use `-` and `\` |
 | `M` | Clear the marked pane |
 | `J` | Move this pane to another window: a picker (type to search; `+ new window` makes a window of it), then you follow the pane there. The pane joins that window as a new column. Works across sessions |
