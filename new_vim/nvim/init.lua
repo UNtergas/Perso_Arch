@@ -147,6 +147,16 @@ vim.opt.fillchars = { fold = " ", eob = "~" }
 -- the ~ below the last line: the theme paints it almost the background colour, so give it a dark grey that shows
 vim.api.nvim_create_autocmd("ColorScheme", { callback = function() vim.api.nvim_set_hl(0, "EndOfBuffer", { fg = "#69676c" }) end })
 
+-- current line: a faint band, only a small step up from the page (#1b1a1a). Picker lists keep the stronger
+-- grey, since their selected row is drawn with CursorLine too.
+vim.opt.cursorline = true
+vim.opt.cursorlineopt = "line" -- the line number already has its own colour (statuscolumn)
+local function cursorline_colors()
+  vim.api.nvim_set_hl(0, "CursorLine", { bg = "#2b2a28" })
+  vim.api.nvim_set_hl(0, "SnacksPickerListCursorLine", { bg = "#323232" })
+end
+vim.api.nvim_create_autocmd("ColorScheme", { callback = function() vim.schedule(cursorline_colors) end })
+
 -- git marks in the sign column: tender green / yellow / red
 local function git_colors()
   local set = vim.api.nvim_set_hl
