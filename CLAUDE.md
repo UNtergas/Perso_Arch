@@ -15,15 +15,9 @@ Before applying `new_vim/nvim/` on a machine, tell the user about this and check
 
 An older `lazy-lock.json` brings back a bug: `nvim-lspconfig` at `8a1529e4` (March 2025) has no `lsp/` folder, so no server starts, `gd` and `gr` do nothing, and Ctrl-click gives `E433: No tags file`. `lsp.log` shows `invalid "ts_ls" config ... cmd`. Always copy the lockfile from `new_vim/nvim/`, never from an older machine or backup.
 
-`grug-far.nvim` (`SPC s r`) needs `ripgrep`. Trouble has been removed from nvim and kvim; do not reinstall it. Lspsaga provides references and diagnostic displays. Code actions use native LSP through the Snacks picker, not Lspsaga. `[d` / `]d` must jump without popups; use `SPC d` for diagnostic details.
+`grug-far.nvim` (`SPC s r`) needs `ripgrep`. Trouble has been removed from nvim; do not reinstall it. Lspsaga provides references and diagnostic displays. Code actions use native LSP through the Snacks picker, not Lspsaga. `[d` / `]d` must jump without popups; use `SPC d` for diagnostic details.
 
 Delete this section once every machine is done.
-
-## kvim: the Kotlin Neovim (`new_kotlin_vim/`)
-
-`kvim` is a second Neovim for Kotlin and Android work, run as `NVIM_APPNAME=kvim nvim` through the alias `alias kvim='NVIM_APPNAME=kvim nvim'` in `~/.zshrc`. It never touches the normal `nvim`.
-
-When the user asks to set up `kvim` on a machine, or to work on its config, read `new_kotlin_vim/SETUP_FOR_CLAUDE.md` first. It has the install steps (including the alias), the checks, why each Kotlin customisation exists, and the rules for testing safely. The same `tree-sitter-cli` check as above applies. For the Android parts (binding classes, `gd` to a layout, the `SPC o p` layout preview) read `new_kotlin_vim/ANDROID_KOTLIN_NOTES.md`.
 
 ## tmux (`new_tmux/`)
 
