@@ -1581,17 +1581,23 @@ require("lazy").setup({
           lualine_a = {
             edge,
             {
-              "mode", -- three letters: NOR / INS / VIS / V-L / V-B / REP / CMD ... (the project name is in the winbar); RSZ while C-w r is on
+              -- one icon + one letter (3 cells, like the old NOR / INS): the icon is the mode family, the letter vim's own (v / V / B for
+              -- the visual kinds). The space after the icon is needed: Iosevka Nerd Font draws icons wider than one cell.
+              -- (the project name is in the winbar); Z while C-w r (resize) is on, P in the markdown preview
+              "mode",
               fmt = function(name)
-                if vim.b.markdown_view then return "PRV" end
-                if vim.g.resize_mode then return "RSZ" end
-                local short = ({
-                  NORMAL = "NOR", ["O-PENDING"] = "OPR", VISUAL = "VIS", ["V-LINE"] = "V-L", ["V-BLOCK"] = "V-B",
-                  SELECT = "SEL", ["S-LINE"] = "S-L", ["S-BLOCK"] = "S-B", INSERT = "INS", REPLACE = "REP", ["V-REPLACE"] = "V-R",
-                  COMMAND = "CMD", EX = "EX", MORE = "MOR", CONFIRM = "CNF", SHELL = "SHL", TERMINAL = "TRM",
-                })[name] or name
+                if vim.b.markdown_view then return "\u{f48a} P" end -- markdown
+                if vim.g.resize_mode then return "\u{f0a68} Z" end -- resize arrows
                 local rec = vim.fn.reg_recording()
-                if rec ~= "" then return "\u{f111} @" .. rec end -- recording a macro: only the red dot + register (the colour is red)
+                if rec ~= "" then return "\u{f111} " .. rec end -- recording a macro: red dot + register (the colour is red)
+                local vim_i, pen, sel, rep, cmd, term = "\u{e62b}", "\u{f040}", "\u{f0485}", "\u{f06d4}", "\u{f120}", "\u{f489}"
+                local short = ({
+                  NORMAL = vim_i .. " N", ["O-PENDING"] = vim_i .. " N",
+                  VISUAL = sel .. " v", ["V-LINE"] = sel .. " V", ["V-BLOCK"] = sel .. " B",
+                  SELECT = sel .. " s", ["S-LINE"] = sel .. " S", ["S-BLOCK"] = sel .. " S",
+                  INSERT = pen .. " I", REPLACE = rep .. " R", ["V-REPLACE"] = rep .. " R",
+                  COMMAND = cmd .. " C", EX = cmd .. " C", MORE = cmd .. " M", CONFIRM = cmd .. " ?", SHELL = term .. " T", TERMINAL = term .. " T",
+                })[name] or name
                 return short
               end,
               color = in_mode(true),
