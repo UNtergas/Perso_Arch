@@ -110,14 +110,14 @@ local function relative_time(t)
   end
   return "just now"
 end
-function _G.git_blame_format(name, info) -- name is "You" for your own commits
+function _G.git_blame_format(user, info) -- user is YOUR git user.name; the commit's author is info.author
   local info_w = vim.fn.getwininfo(vim.api.nvim_get_current_win())[1]
   local room = info_w.width - info_w.textoff - (vim.fn.virtcol("$") - 1) - 3 -- 3: the space before the note and a margin
   local text
   if info.sha and info.sha:match("^0+$") then
     text = "You, not committed yet"
   else
-    text = name .. ", " .. relative_time(info.author_time) .. " - " .. (info.summary or "")
+    text = (info.author == user and "You" or info.author) .. ", " .. relative_time(info.author_time) .. " - " .. (info.summary or "")
   end
   if room < 12 then return {} end -- no room at all: show nothing instead of a stub
   if vim.fn.strdisplaywidth(text) > room then
@@ -156,6 +156,8 @@ local function cursorline_colors()
   vim.api.nvim_set_hl(0, "SnacksPickerListCursorLine", { bg = "#323232" })
 end
 vim.api.nvim_create_autocmd("ColorScheme", { callback = function() vim.schedule(cursorline_colors) end })
+
+require("lsp_state").setup() -- server state in the statusline, SPC r l restarts
 
 -- git marks in the sign column: tender green / yellow / red
 local function git_colors()
@@ -1654,15 +1656,17 @@ require("lazy").setup({
                 tail = try
               end
               return head .. "/.../" .. tail
-            end, color = { fg = "#ddd7cc" }, padding = { left = 1, right = 0 } },
+            end,
+            -- yellow while unsaved, like the file name in the incline bar
+            color = function() return { fg = vim.bo.modified and "#e0d48e" or "#ddd7cc" } end, padding = { left = 1, right = 0 } },
             { function() return vim.trim(_G.flags_status()) end, color = { fg = "#d29a5c", gui = "bold" } }, -- [+] [RO] ...
           },
-          -- right side: resize hint / search count, the language servers (dim) right before the indent (click it to change), then line:col
+          -- right side: resize hint / search count, the language servers and their state right before the indent (click it to change), then line:col
           -- in the mode colour (no ▊ on this end)
           lualine_x = {
             { function() return vim.g.resize_mode and "h j k l resize   = equal   Esc done" or "" end },
             { "searchcount", maxcount = 999, timeout = 100 },
-            { "lsp_status", icon = "\u{f085}", symbols = { spinner = {}, done = "", separator = " " }, color = { fg = "#625b53" } }, -- attached server names, dim
+            { function() return require("lsp_state").status() end, color = function() return require("lsp_state").color() end }, -- server names and state (lua/lsp_state.lua)
             { function() return _G.indent_label() end, on_click = function() _G.indent_choose() end, color = { fg = "#999187" } },
             -- line:column only (no percentage / Top / Bot): 372:7
             {
@@ -2395,7 +2399,7 @@ end, { desc = "cd to git root" })
 map("n", "<leader>hb", tb("keymaps"), { desc = "Search keybinds" })
 map("n", "<leader>hk", tb("keymaps"), { desc = "Search keybinds" })
 
--- SPC h r / :Reload: apply config changes without closing. lazy.nvim does not support re-sourcing init.lua, so this saves
+-- SPC r c / :Reload: apply config changes without closing. lazy.nvim does not support re-sourcing init.lua, so this saves
 -- everything, writes a session, and restarts nvim (:restart, nvim 0.12+) into that session: same files, windows and
 -- cursor, fresh config. It stops if a buffer cannot be saved or a terminal job is still running (nothing is lost then).
 local function reload_config()
@@ -2415,7 +2419,7 @@ local function reload_config()
   end)
   if not ok then vim.notify("Reload cancelled: " .. tostring(err), vim.log.levels.WARN) end
 end
-map("n", "<leader>hr", reload_config, { desc = "Reload the config (restart, keep the session)" })
+map("n", "<leader>rc", reload_config, { desc = "Reload the config (restart, keep the session)" })
 vim.api.nvim_create_user_command("Reload", reload_config, { desc = "Reload the config (restart, keep the session)" })
 
 -- diagnose stray multiple cursors: when vim-visual-multi starts, say which keys were typed just before (also kept in
@@ -2820,21 +2824,31 @@ do
     end,
   })
 end
-function _G.buffer_tabline()
-  local ok, ui = pcall(require, "buffer_manager.ui")
-  if not ok then return "" end
+-- the buffers in buffer-list order
+local function buffer_list()
   -- Read the Buffer manager's list without touching it. (This used to call its update_marks, which adds every listed buffer to
   -- the list: a redraw in the middle of closing the C-b menu put the buffer you had just removed with dd back, the menu then
   -- re-created it, and dd did not close anything.) Buffers it does not know yet go at the end, which is what update_marks does too,
-  -- so SPC 1..9 and the tab numbers agree.
+  -- so SPC 1..9, the tab numbers and the number in the incline bar agree.
   local marks, known = {}, {}
-  for _, m in ipairs(require("buffer_manager").marks) do
+  local ok, manager = pcall(require, "buffer_manager")
+  for _, m in ipairs(ok and manager.marks or {}) do
     if vim.fn.buflisted(m.buf_id) == 1 and m.buf_name ~= "" then marks[#marks + 1], known[m.buf_id] = m, true end
   end
   for _, b in ipairs(vim.api.nvim_list_bufs()) do
     local name = vim.api.nvim_buf_get_name(b)
     if not known[b] and vim.fn.buflisted(b) == 1 and name ~= "" then marks[#marks + 1] = { buf_id = b, buf_name = name } end
   end
+  return marks
+end
+-- a buffer's position in that list (nil when it is not in it, e.g. Oil)
+function _G.buffer_index(buf)
+  for i, m in ipairs(buffer_list()) do if m.buf_id == buf then return i end end
+end
+function _G.buffer_tabline()
+  local ok, ui = pcall(require, "buffer_manager.ui")
+  if not ok then return "" end
+  local marks = buffer_list()
   local cur = vim.api.nvim_get_current_buf()
   local seen = {}
   for _, m in ipairs(marks) do
@@ -2858,7 +2872,7 @@ function _G.buffer_tabline()
     items[i] = { i = i, name = t:gsub("%%", "%%%%"), active = active, w = vim.fn.strdisplaywidth(plain) }
   end
   -- the logo block comes first: white Linux logo, dark red while a language server is attached to this buffer, grey when
-  -- there is none (kvim has the Kotlin logo on dark purple)
+  -- there is none
   local logo = "\u{e712}" -- nf-linux-tux, the detailed penguin (nf-fa-linux \u{f17c} was too thin)
   vim.api.nvim_set_hl(0, "BufTabLogo", { fg = 0xffffff, bg = #vim.lsp.get_clients({ bufnr = 0 }) > 0 and 0x8f2f2f or 0x8a8a8a })
   local function arrow(active)

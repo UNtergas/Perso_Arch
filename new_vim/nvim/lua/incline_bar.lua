@@ -1,8 +1,8 @@
 -- The per-window bar, drawn by incline.nvim at the top right of every window, on the window's own (otherwise empty) winbar row:
---   [errors warnings] | [git added changed removed] | icon filename | number
+--   [errors warnings] | [git added changed removed] | icon filename | index
 -- Each part shows only when there is something to show. The filename is red when the buffer has errors and yellow while it is unsaved.
 -- The focused window has a background and the mode-coloured number; unfocused windows are plain grey text with no background.
--- The number is the one C-w 1..9 jumps to. While vim-visual-multi runs in the focused window its info takes the bar instead.
+-- The index is the buffer's position in the buffer list (the tab row number), not the window number. While vim-visual-multi runs in the focused window its info takes the bar instead.
 local M = {}
 local api = vim.api
 
@@ -94,8 +94,8 @@ function M.render(props)
   if modified then out[#out + 1] = { " \u{f444}", guifg = c(WARN) } end -- the unsaved dot, right after the name
   out[#out + 1] = { " " }
 
-  -- the window's number (C-w 1..9): mode-coloured block in the focused window, plain grey in the others
-  local n = _G.window_number and _G.window_number(win)
+  -- the buffer's index in the buffer list: mode-coloured block in the focused window, plain grey in the others
+  local n = _G.buffer_index and _G.buffer_index(buf)
   if n then
     if dim then
       out[#out + 1] = { " " .. n .. " ", guifg = DIM }
@@ -139,7 +139,7 @@ function M.setup()
   local group = api.nvim_create_augroup("InclineBar", { clear = true })
   api.nvim_create_autocmd("ColorScheme", { group = group, callback = function() vim.schedule(colors) end })
   -- the bar follows the buffer: errors, unsaved state, git counts, the mode colour and VM's info
-  api.nvim_create_autocmd({ "DiagnosticChanged", "BufModifiedSet", "ModeChanged", "WinEnter", "WinLeave" }, {
+  api.nvim_create_autocmd({ "DiagnosticChanged", "BufModifiedSet", "ModeChanged", "WinEnter", "WinLeave", "BufEnter", "BufAdd", "BufDelete", "BufWipeout" }, {
     group = group, callback = function() vim.schedule(function() pcall(require("incline").refresh) end) end,
   })
   api.nvim_create_autocmd("User", {

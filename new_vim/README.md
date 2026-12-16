@@ -59,7 +59,6 @@ Hover (`K`), symbol rename (`SPC c r` / `SPC r n`), definition peek (`gp`), and 
 `q` or Esc closes. Ctrl-Shift-T retains the Telescope document-symbol picker.
 Rename: Enter confirms, Ctrl-C cancels; files are not saved automatically.
 Direct definition jumps (`gd`) are unchanged. Automatic lightbulbs are disabled.
-The same UI is now synced to kvim, with its additional Kotlin definition adapter; see `../new_kotlin_vim/README.md`.
 
 Backup for this machine before the trial:
 `~/.config-backups/nvim-before-lspsaga-20261116-130239/` contains both the live `nvim/` config

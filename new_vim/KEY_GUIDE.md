@@ -185,6 +185,7 @@ The top row of every Oil window shows the full path of the folder it lists
 |---|---|---|
 | `SPC c r` / `SPC r n` | n | Rename symbol in a popup (project wide); Enter confirms, Ctrl-C cancels |
 | `SPC c a` | n v | Code action |
+| `SPC r l` | n | Restart the language servers of this file (or start them again if they are gone). The statusline shows their state: name only = ready, `loading` (yellow), `error` / `lsp off` (red), e.g. after `pnpm i` |
 | `SPC c x` | n | Workspace diagnostics popup (Lspsaga) |
 | `SPC c X` | n | Diagnostics list for the whole project (Telescope) |
 | `C-w d` / `C-w Ctrl-d` | n | Diagnostics of the current buffer only (Lspsaga window); replaces the built-in float with the diagnostics under the cursor |
@@ -234,7 +235,7 @@ Deleting in Oil sends files to the trash. To get one back: `g\` in the folder it
 |---|---|---|
 | `SPC` (wait) | n | which-key popup |
 | `SPC h b` / `SPC h k` | n | Search all keybinds |
-| `SPC h r` / `:Reload` | n | Reload the config without closing: saves all files, writes a session and restarts nvim into it (same files, windows and cursor, fresh config; lazy.nvim does not support re-sourcing `init.lua`). Needs nvim 0.12+. Cancels with a warning if a buffer cannot be saved or a terminal job is running |
+| `SPC r c` / `:Reload` | n | Reload the config without closing: saves all files, writes a session and restarts nvim into it (same files, windows and cursor, fresh config; lazy.nvim does not support re-sourcing `init.lua`). Needs nvim 0.12+. Cancels with a warning if a buffer cannot be saved or a terminal job is running |
 | `SPC f h` | n | Help tags |
 | `:Lazy` | cmd | Plugin manager |
 | `:Mason` | cmd | Language servers |
