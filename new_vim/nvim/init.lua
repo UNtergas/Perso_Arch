@@ -1405,7 +1405,12 @@ require("lazy").setup({
       }
     end,
   },
-  { "nvim-treesitter/nvim-treesitter-context", event = "BufReadPost", opts = { max_lines = 3 } },
+  { "nvim-treesitter/nvim-treesitter-context", event = "BufReadPost", opts = {
+    max_lines = 3,
+    -- no sticky header in the SPC o m markdown preview: its float copies buffer lines and render-markdown's virtual table rows come
+    -- along, so pieces of tables show in the wrong place. markdown_view_toggle re-runs enable() so this is checked again.
+    on_attach = function(buf) return not vim.b[buf].markdown_view end,
+  } },
   {
     "catgoose/nvim-colorizer.lua", -- #rrggbb / #rrggbbaa text gets its own colour as background (names like "red" and tailwind are off: they hit plain code)
     event = "VeryLazy",
@@ -1697,9 +1702,22 @@ require("lazy").setup({
     dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-tree/nvim-web-devicons" },
     opts = {
       enabled = false,
+      render_modes = true, -- rendered in every mode, also while selecting (the default is only normal / command / terminal)
       anti_conceal = { enabled = false }, -- the line under the cursor looks like all the others (this is a view mode, not an editor)
       win_options = { concealcursor = { rendered = "nvic" } }, -- the cursor line keeps its concealed marks too
     },
+    config = function(_, opts)
+      require("render-markdown").setup(opts)
+      -- A table row too wide for the window is drawn as wrapped virtual lines over the hidden real line, and the plugin always shows the
+      -- raw line under the cursor (it needs editable cells; no option turns that off, core/ui.lua Updater:hide). The SPC o m preview is
+      -- read-only, so there the wrapped row stays drawn under the cursor too. Outside the preview the plugin behaves as before.
+      local updater = require("render-markdown.core.ui").updater
+      local hide = updater.hide
+      updater.hide = function(self, extmark, range)
+        if extmark:get().replace and vim.b[self.buf].markdown_view then return false end
+        return hide(self, extmark, range)
+      end
+    end,
   },
   { -- multiple cursors, live in insert mode (the typing shows at every cursor as you type). Replaces multicursor.nvim below.
     "mg979/vim-visual-multi",
@@ -2316,16 +2334,25 @@ function _G.markdown_view_toggle(buf)
     vim.bo[buf].modifiable = false
     for _, k in ipairs(VIEW_NOP) do vim.keymap.set("n", k, "<Nop>", { buffer = buf, nowait = true }) end
     vim.keymap.set("n", "q", function() _G.markdown_view_toggle(buf) end, { buffer = buf, nowait = true, desc = "Leave the preview mode" })
+    -- mouse wheel moves the cursor 3 lines instead of scrolling the view: a wide table is drawn as virtual lines over its hidden real
+    -- lines, and scrolling the view (wheel, C-y) gets stuck just below it and redraws one line over and over. j / k go through fine.
+    vim.keymap.set({ "n", "x" }, "<ScrollWheelUp>", "3k", { buffer = buf, desc = "Preview: up 3 lines" })
+    vim.keymap.set({ "n", "x" }, "<ScrollWheelDown>", "3j", { buffer = buf, desc = "Preview: down 3 lines" })
   else
     vim.b[buf].markdown_view = nil
     for _, k in ipairs(VIEW_NOP) do pcall(vim.keymap.del, "n", k, { buffer = buf }) end
     pcall(vim.keymap.del, "n", "q", { buffer = buf })
+    for _, k in ipairs({ "<ScrollWheelUp>", "<ScrollWheelDown>" }) do pcall(vim.keymap.del, { "n", "x" }, k, { buffer = buf }) end
     local prev = vim.b[buf].markdown_view_prev or {}
     vim.bo[buf].modifiable = prev.modifiable ~= false
     vim.api.nvim_buf_call(buf, function() rm.buf_disable() end)
   end
   vim.cmd.redrawstatus()
   pcall(function() require("incline").refresh() end)
+  pcall(function() -- sticky header off in the preview, back on after (on_attach in the treesitter-context spec)
+    local tc = require("treesitter-context")
+    if tc.enabled() then tc.enable() end
+  end)
 end
 -- SPC o m: toggle the markdown preview mode in markdown buffers
 vim.api.nvim_create_autocmd("FileType", {
