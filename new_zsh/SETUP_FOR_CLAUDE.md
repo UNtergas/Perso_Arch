@@ -34,3 +34,7 @@ Keys: `Ctrl-R` history, `Ctrl-P` files, `Ctrl-O` cd. The fzf defaults `Ctrl-T` a
 
 `notify.zsh` tells tmux when a command that ran 30 s or more finishes in a window you are not looking at (see `new_tmux/SETUP_FOR_CLAUDE.md`). Append it once, same rule as the fzf block: `grep -q _tmux_notify_precmd ~/.zshrc || cat new_zsh/notify.zsh >> ~/.zshrc`. It needs `~/.tmux/notify.sh` and does nothing outside tmux.
 
+
+## Prompt (clock on the left)
+
+`prompt.zsh` is the oh-my-zsh `dst` prompt without a right prompt: the clock sits on the `user@host` line. A right prompt makes the pane scroll up one line each time tmux widens and shrinks it (`Alt-e q`, zoom). Paste it into `~/.zshrc` right after `source $ZSH/oh-my-zsh.sh`, once (`grep -q "^RPROMPT=" ~/.zshrc`), and only on machines that use the `dst` theme.
