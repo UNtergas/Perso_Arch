@@ -11,23 +11,23 @@ cp new_tmux/tmux.conf ~/.tmux.conf
 tmux            # or: tmux new -As dev   (attach to "dev", or create it)
 ```
 
-`pane-col.sh` (`[` / `]`), `which-key.sh` (the `Alt-e` dropdown) `ask-name.sh` (the new-window name dialog, needs `fzf`) and `dialog.sh` (rename, close and command popups) must be in `~/.tmux/`.
+`pane-col.sh` (`[` / `]`), `which-key.sh` (the `Alt-e` panel) `ask-name.sh` (the new-window name dialog, needs `fzf`) and `dialog.sh` (rename, close and command popups) must be in `~/.tmux/`.
 `SETUP_FOR_CLAUDE.md` has the full steps, the checks and the rules for changing the config.
 
 Reload in a running session: `Alt-e R`. A tmux server that is already
 running keeps its old config until you reload or `tmux kill-server`.
 
-## The prefix is Alt-e (it opens a key dropdown)
+## The prefix is Alt-e (it opens a key panel)
 
 Every key below is pressed after `Alt-e` (release, then press the key).
 Alt-e is unused by nvim, kvim, zsh, Alacritty and niri. Not `Alt-k` (nvim/kvim
 half page up), not `C-Space` (Alacritty sends the same NUL for Ctrl+\`).
 
-Pressing `Alt-e` opens a dropdown under the status bar, at the right, that lists the
-main keys. Press a key and it runs; `Esc` closes the dropdown. Keys that are not
-listed (the stock ones in this guide) work too: the dropdown passes any key on to
-tmux. `Alt-e Alt-e` is the same as `Alt-e e` (the go-to-window dialog); a literal Alt-e can no longer be sent to a program. While the
-dropdown is open the mode label in the status bar shows `PREFIX`.
+Pressing `Alt-e` opens a panel next to the status bar (bottom or top, wherever the bar is), centred and 70% of the width,
+styled like nvim's which-key: columns of `key ➜ description`. Press a key and it runs; `Esc` closes the panel. Keys that are
+not listed (the stock ones in this guide) work too: the panel passes any key on to tmux. `Alt-e Alt-e` is the same
+as `Alt-e e` (the go-to-window dialog); a literal Alt-e can no longer be sent to a program. While the panel is open
+the mode label in the status bar shows `PREFIX`.
 
 How it works: the real tmux prefix is switched off (`prefix None`). `Alt-e` is an
 ordinary key bound to a popup running `~/.tmux/which-key.sh`, which reads one key
@@ -57,8 +57,8 @@ new window instead. It opens the same name dialog first (prefilled `side` for `a
 | `-` | Split stacked |
 | `z` | Zoom this pane to the whole window, again to restore the layout |
 | `[` / `]` | Like niri's `Mod+[` / `Mod+]` (consume-or-expel): a pane alone in its column is consumed into the column on the left / right (stacked below that pane). At the edge (no column on that side) it uses the neighbour on the other side, so `[` on the leftmost pane stacks it below the pane to its right. A pane in a stack is expelled into its own full-height column at the left / right edge. col1 \| col2, `[` on col2 gives col1 over col2, `[` again gives col2 \| col1, `]` reverses. Other columns keep their width: a consumed pane frees its width to the column it joins, an expelled pane takes half of its old column's width. Does nothing at the edge. Expelling goes to the window edge, so with 3+ columns it does not land next to its old column. Replaces stock `]` (paste buffer) |
-| `m` | Focus mode: this pane moves to the big 65% slot on the left, all the other panes stack on the right (35%). One way only, no toggle back: use `=` for equal sizes. Only `z`, `c` and `C` toggle |
-| `n` | Focus mode, top version: this pane moves to the top (70% of the height), all the other panes sit side by side below it (30%). One way only, like `m` |
+| `m` then `1` | Focus mode: this pane moves to the big 65% slot on the left, all the other panes stack on the right (35%). One way only, no toggle back: use `=` for equal sizes. Only `z`, `c` and `C` toggle. `m` opens a small "focus" dialog first; any key other than 1 or 2 closes it |
+| `m` then `2` | Focus mode, top version: this pane moves to the top (70% of the height), all the other panes sit side by side below it (30%). One way only, like `m 1` |
 | `c` | Make this pane fill its column (full height); the panes it squeezes show `COLUMN` in the statusline. Press again on the same pane to restore |
 | `C` | Make this pane fill its row (95% of the width); the panes it squeezes show `ROW`. Press again on the same pane to restore |
 | `s` `N` | This pane takes `N` x 10% of its column's height, `N` = `1`..`9` (`s 3` = 30%, `s 9` = 90%; the other panes in the column share the rest). A small popup asks for the number; any other key cancels. Same column as `c` |
@@ -260,7 +260,7 @@ the statusline in `tmux.conf`).
 | `C` | customize mode | fill the row |
 | `o` | next pane | previous window |
 | `p` | previous window | next window |
-| `n` | next window | focus mode, top version |
+| `n` | next window | (unused; `p` is next window, the top focus mode is `m` then `2`) |
 | `N` | (unused) | new window |
 | `c` | new window | grow the pane to fill its column |
 | `[` / `]` | copy mode / paste | consume / expel panes (copy mode is `v`) |
@@ -269,7 +269,7 @@ the statusline in `tmux.conf`).
 | `H` `J` `K` `L` | (unused) | resize |
 | `Space` | cycle layouts | unbound |
 | `b` | (unused) | box on / off |
-| `m` | (unused; `M` clears the marked pane) | focus mode |
+| `m` | (unused; `M` clears the marked pane) | focus mode (`1` left, `2` top) |
 
 ### Compact prompts
 

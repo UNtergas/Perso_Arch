@@ -83,12 +83,13 @@ An old default server can be replaced after the user has finished and exited all
 - **Statusline**: left = session name in a grey slanted block, the bell, then the window tabs right after it
   (`status-justify left`). Right = pane n/total, running command, time, then the mode word in a slanted block in the
   mode colour. There is no OS icon or user. The key hints are in the `Alt-e` dropdown.
-- **The `Alt-e` dropdown**: the real prefix is off (`set -g prefix None`). `Alt-e` is a root key (`bind -n M-e`) that opens a
+- **The `Alt-e` panel**: the real prefix is off (`set -g prefix None`). `Alt-e` is a root key (`bind -n M-e`) that opens a
   popup running `~/.tmux/which-key.sh`. The script prints the key list, reads one key, closes, and then runs
   `switch-client -T prefix` + `send-keys -K` so the key goes through the normal prefix table (every `bind` in the
   config, listed or not, keeps working; `Alt-e Alt-e` opens the go-to-window dialog, same as `Alt-e e`; a literal Alt-e can no longer be sent to a program). The status label shows `PREFIX` while the
-  popup is open through the global option `@popup` (the script sets and unsets it). `display-popup -h` does not take a
-  format, so `tmux.conf` has two popup commands, chosen by the terminal height. When you add a key to `tmux.conf`, add
+  popup is open through the global option `@popup` (the script sets and unsets it). `display-popup -w` / `-h` do not take a
+  format, so the binding runs `which-key.sh --open`, which sizes a borderless popup to the client (4 columns, 2 or 1 on
+  narrow terminals) (70% wide, centred) and places it next to the status bar. The layout follows nvim's which-key; the colours are the status bar's (accent = the `PREFIX` colour `#e6d6ba`). When you add a key to `tmux.conf`, add
   a row to the list in `which-key.sh` and to `KEY_GUIDE.md`.
 - **The name dialog**: `N`, and `a` / `d` when they open a new window, run `display-popup -E` with `~/.tmux/ask-name.sh <default>`. The script runs fzf over an empty list (`--print-query`), so Enter returns the typed text and Esc returns 130. It sets `@wok` and `@wname` on the server; the binding then does `new-window` and `rename-window` only if `@wok` is set (empty name keeps the auto name). The popup is 50% wide, centred, its bottom edge at 40% of the height + 2.
 - **Known quirk**: tmux colours each stretch of a divider with the style of the pane that owns it, so a tall pane next
@@ -134,7 +135,7 @@ Install `dialog.sh` along with the other helpers. It supplies the same popup pla
 
 ## Equal sizes (`Alt-e =`)
 
-`equalize.sh` rebuilds the layout so every container has equal children at every level (left 50% | right column 50%, the right panes 50% of the height each). `select-layout -E` is not enough: it only spreads the siblings of one pane and skips a sibling that is itself a split. tmux 3.8 prints `#{window_layout}` as JSON, so the script reads it with `python3`, sets each cell's width, height and offsets (borders are one cell), and applies the result with `select-layout`. On an older tmux that prints the classic layout string it falls back to `select-layout -E` for every pane. Note for any script that stores a layout: the 3.8 JSON contains double quotes, so inside `run-shell` it needs `#{q:...}`. `m` and `n` (focus modes) used to save and restore the layout this way and silently failed to restore on 3.8; the user does not want them to toggle back, so they are one-way now. Only `z`, `c` and `C` toggle.
+`equalize.sh` rebuilds the layout so every container has equal children at every level (left 50% | right column 50%, the right panes 50% of the height each). `select-layout -E` is not enough: it only spreads the siblings of one pane and skips a sibling that is itself a split. tmux 3.8 prints `#{window_layout}` as JSON, so the script reads it with `python3`, sets each cell's width, height and offsets (borders are one cell), and applies the result with `select-layout`. On an older tmux that prints the classic layout string it falls back to `select-layout -E` for every pane. Note for any script that stores a layout: the 3.8 JSON contains double quotes, so inside `run-shell` it needs `#{q:...}`. `m 1` and `m 2` (focus modes) used to save and restore the layout this way and silently failed to restore on 3.8; the user does not want them to toggle back, so they are one-way now. Only `z`, `c` and `C` toggle.
 
 ## Resize mode (`Alt-e r`) and reload (`Alt-e R`)
 

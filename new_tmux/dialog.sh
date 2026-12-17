@@ -8,7 +8,7 @@ tmux set -g @dialog 1 \; refresh-client -S 2>/dev/null
 trap 'tmux set -gu @dialog \; refresh-client -S 2>/dev/null' EXIT
 action=${1:?action required}
 case "$action" in
-  kill-pane|kill-other-panes|size-col|size-row|command|find-window|pane-title|move-pane|pull-pane|copy-*) fmt='#{pane_id}' ;;
+  kill-pane|kill-other-panes|focus|size-col|size-row|command|find-window|pane-title|move-pane|pull-pane|copy-*) fmt='#{pane_id}' ;;
   kill-window|rename-window|move-window) fmt='#{window_id}' ;;
   *) fmt='#{session_id}' ;;
 esac
@@ -77,6 +77,13 @@ print(max(round(int(n) / 10 * box[dim]) - (leaf[dim] - own), 1))
     printf ' layout: 1 = left + right   2 = top + bottom '
     IFS= read -rsn1 key || exit 0
     case "$key" in 1|2) tmux set -g @preset "$key" ;; esac
+    exit 0 ;;
+  focus) # this pane takes the big slot: 1 = on the left, 2 = on top
+    printf ' focus: 1 = big left   2 = big top '
+    IFS= read -rsn1 key || exit 0
+    case "$key" in 1) layout=main-vertical ;; 2) layout=main-horizontal ;; *) exit 0 ;; esac
+    window=$(tmux display-message -p -t "$target" '#{window_id}')
+    tmux swap-pane -d -s "$target" -t "$window.1" \; select-layout -t "$window" "$layout"
     exit 0 ;;
   move-pane) # send this pane to another window (it goes beside that window's panes, or into a new window) and follow it there
     list=$( { printf '%s\t%s\n' '+ new window' ''
