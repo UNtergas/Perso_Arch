@@ -60,8 +60,8 @@ client=$1 pane=$2
 tmux set -g @popup 1 \; refresh-client -S 2>/dev/null
 trap 'tmux set -gu @popup \; refresh-client -S 2>/dev/null' EXIT
 
-# the status bar's colours: the accent is the PREFIX colour of its mode label (@popup in tmux.conf, on while this is open)
-D=$'\e[0m' K=$'\e[1;38;2;230;214;186m' T=$'\e[38;2;212;206;196m' G=$K
+# the status bar's colours: the accent is the default (NORMAL) colour of its mode label (@mode_fg in tmux.conf)
+D=$'\e[0m' K=$'\e[1;38;2;143;171;196m' T=$'\e[38;2;212;206;196m' G=$K
 S=$'\e[38;2;98;91;83m' H=$K M=$'\e[38;2;153;145;135m'
 
 width=$(tput cols)

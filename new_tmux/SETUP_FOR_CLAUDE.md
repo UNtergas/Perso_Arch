@@ -89,7 +89,7 @@ An old default server can be replaced after the user has finished and exited all
   config, listed or not, keeps working; `Alt-e Alt-e` opens the go-to-window dialog, same as `Alt-e e`; a literal Alt-e can no longer be sent to a program). The status label shows `PREFIX` while the
   popup is open through the global option `@popup` (the script sets and unsets it). `display-popup -w` / `-h` do not take a
   format, so the binding runs `which-key.sh --open`, which sizes a borderless popup to the client (4 columns, 2 or 1 on
-  narrow terminals) (70% wide, centred) and places it next to the status bar. The layout follows nvim's which-key; the colours are the status bar's (accent = the `PREFIX` colour `#e6d6ba`). When you add a key to `tmux.conf`, add
+  narrow terminals) (70% wide, centred) and places it next to the status bar. The layout follows nvim's which-key; the colours are the status bar's (accent = the default `NORMAL` colour `#8fabc4`). When you add a key to `tmux.conf`, add
   a row to the list in `which-key.sh` and to `KEY_GUIDE.md`.
 - **The name dialog**: `N`, and `a` / `d` when they open a new window, run `display-popup -E` with `~/.tmux/ask-name.sh <default>`. The script runs fzf over an empty list (`--print-query`), so Enter returns the typed text and Esc returns 130. It sets `@wok` and `@wname` on the server; the binding then does `new-window` and `rename-window` only if `@wok` is set (empty name keeps the auto name). The popup is 50% wide, centred, its bottom edge at 40% of the height + 2.
 - **Known quirk**: tmux colours each stretch of a divider with the style of the pane that owns it, so a tall pane next
