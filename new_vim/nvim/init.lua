@@ -216,8 +216,6 @@ vim.opt.scrolloff = 5
 -- ":" and "/" are the noice popup. SPC t c brings the row back (and takes it away again).
 vim.opt.cmdheight = 0
 vim.opt.showmode = false
-vim.opt.showcmd = true
-vim.opt.showcmdloc = "tabline" -- pending keys (d, 2, "a ...) are drawn by the keys block of the tab row (buffer_tabline); %S itself is not used there
 vim.opt.laststatus = 3 -- global statusline (lualine globalstatus = true); set early so the bar does not jump when lualine loads
 
 -- Dark theme (tender)
@@ -2703,87 +2701,6 @@ function _G.buffer_tab_scroll(d)
 end
 function _G.buffer_tab_arrow(n) _G.buffer_tab_scroll(n == 1 and -3 or 3) end
 vim.api.nvim_create_autocmd("BufEnter", { callback = function() _G.tab_first = nil end })
--- Keys block of the tab row, between the logo and the tabs, fixed width so the tabs never move: a keyboard icon, then the last keys
--- typed (dim), the ones of a command still waiting for more (bold: 30, d2, "a) and a macro being recorded (red). Coloured like the
--- cool cyan, its own accent (it does not follow the mode).
-local KEYS_W = 6
-local key_hist = {} -- { t = "j", w = 1 }, newest last
-local key_names = {
-  ["<Esc>"] = "\u{238b}", ["<CR>"] = "\u{21b5}", ["<Space>"] = "\u{2423}", ["<BS>"] = "\u{232b}", ["<Tab>"] = "\u{21e5}",
-  ["<S-Tab>"] = "\u{21e4}", ["<Left>"] = "\u{2190}", ["<Down>"] = "\u{2193}", ["<Up>"] = "\u{2191}", ["<Right>"] = "\u{2192}",
-  ["<Del>"] = "\u{2326}", ["<lt>"] = "<", ["<Bar>"] = "|", ["<NL>"] = "\u{21b5}",
-}
-local keys_redraw = false
-vim.on_key(function(_, typed)
-  if not typed or typed == "" then return end
-  local k = vim.fn.keytrans(typed)
-  local i = 1
-  while i <= #k do
-    local s, e = k:find("^<[^>]+>", i)
-    if not s then
-      local ch = vim.fn.strpart(k, i - 1, 1, true)
-      s, e = i, i - 1 + #ch
-    end
-    local tok = k:sub(s, e)
-    i = e + 1
-    -- not keys: the mouse, focus, and nvim's internal codes (keytrans shows those as ~@ or <fd>)
-    if not (tok:find("Mouse") or tok:find("Scroll") or tok:find("Drag") or tok:find("Release") or tok:find("Focus")
-        or tok == "<Ignore>" or tok == "~@" or tok:find("^<%x%x>$")) then
-      local name = key_names[tok] or tok:gsub("^<C%-(.)>$", function(c) return "^" .. c:lower() end):gsub("^<[MA]%-(.+)>$", "M-%1")
-      key_hist[#key_hist + 1] = { t = name, w = vim.fn.strdisplaywidth(name) }
-      if #key_hist > 20 then table.remove(key_hist, 1) end
-    end
-  end
-  if not keys_redraw then
-    keys_redraw = true
-    vim.schedule(function() keys_redraw = false; vim.cmd.redrawtabline() end) -- once per burst of keys, outside the key callback
-  end
-end)
-vim.api.nvim_create_autocmd("ModeChanged", { callback = function() vim.schedule(function() vim.cmd.redrawtabline() end) end })
-local function mix(a, b, t) -- colour a moved t of the way to colour b
-  local function ch(c, sh) return bit.rshift(c, sh) % 256 end
-  local function m(sh) return math.floor(ch(a, sh) * (1 - t) + ch(b, sh) * t + 0.5) * 2 ^ sh end
-  return m(16) + m(8) + m(0)
-end
-local function keys_block(fill)
-  -- its own accent (cool cyan), not the mode colour of the winbar's project block
-  local bg, fg = 0x335261, 0xb3deef
-  local set = vim.api.nvim_set_hl
-  set(0, "BufKeysIcon", { fg = fg, bg = bg })
-  set(0, "BufKeysDim", { fg = mix(fg, bg, 0.5), bg = bg })
-  set(0, "BufKeysPend", { fg = fg, bg = bg, bold = true })
-  set(0, "BufKeysRec", { fg = 0xf43753, bg = bg, bold = true })
-  set(0, "BufKeysArrow", { fg = bg, bg = fill })
-  local raw = vim.g.resize_mode and "" or vim.api.nvim_eval_statusline("%S", {}).str
-  -- a control key waiting for more (C-w) comes back from nvim as raw internal bytes (~@ and 0xfd): not readable, so it is cleaned
-  -- away and the newest key of the history is the pending one
-  local pending = vim.trim(raw:gsub("~@", ""):gsub("[\128-\255]", ""))
-  local ctrl_pending = raw ~= "" and pending == ""
-  local hist = vim.list_slice(key_hist)
-  -- the pending keys are the newest ones: show them bold instead of dim. The last one may not be in the history yet (nvim draws the
-  -- pending text before the key callback runs), so drop the longest run of newest keys that is the start of the pending text
-  local lower_p, tail, drop = pending:lower(), "", 0
-  for k = 1, #hist do
-    tail = hist[#hist - k + 1].t:lower() .. tail
-    if lower_p:sub(1, #tail) == tail then drop = k else break end
-  end
-  for _ = 1, drop do table.remove(hist) end
-  if ctrl_pending and #hist > 0 then pending = hist[#hist].t; table.remove(hist) end
-  local rec = vim.fn.reg_recording()
-  local left = rec ~= "" and "@" .. rec .. " " or ""
-  local room = KEYS_W - vim.fn.strdisplaywidth(left) - vim.fn.strdisplaywidth(pending)
-  if room < 0 then pending = vim.fn.strcharpart(pending, vim.fn.strchars(pending) + room); room = 0 end
-  local dim, used = {}, 0
-  for i = #hist, 1, -1 do
-    if used + hist[i].w > room then break end
-    table.insert(dim, 1, hist[i].t)
-    used = used + hist[i].w
-  end
-  local pad = string.rep(" ", math.max(0, room - used))
-  return "%#BufKeysIcon# \u{f030c} "
-    .. (left ~= "" and "%#BufKeysRec#" .. left or "") .. "%#BufKeysDim#" .. table.concat(dim):gsub("%%", "%%%%")
-    .. "%#BufKeysPend#" .. pending:gsub("%%", "%%%%") .. "%#BufKeysDim#" .. pad .. " %#BufKeysArrow#\u{e0b0}%#BufTabFill#"
-end
 -- file icons in the Buffer manager menu (SPC , / C-b): inline virtual text drawn from each line's current text and redrawn after every
 -- change (dd, p, edits), so they follow the lines; the text of the lines (what the plugin reads back) is not changed.
 do
@@ -2871,22 +2788,11 @@ function _G.buffer_tabline()
     local plain = " " .. i .. " " .. t .. " " -- the unsaved dot and the error / warning count are in the winbar (lua/saga_breadcrumb.lua)
     items[i] = { i = i, name = t:gsub("%%", "%%%%"), active = active, w = vim.fn.strdisplaywidth(plain) }
   end
-  -- the logo block comes first: white Linux logo, dark red while a language server is attached to this buffer, grey when
-  -- there is none
-  local logo = "\u{e712}" -- nf-linux-tux, the detailed penguin (nf-fa-linux \u{f17c} was too thin)
-  vim.api.nvim_set_hl(0, "BufTabLogo", { fg = 0xffffff, bg = #vim.lsp.get_clients({ bufnr = 0 }) > 0 and 0x8f2f2f or 0x8a8a8a })
-  local function arrow(active)
-    local fill = vim.api.nvim_get_hl(0, { name = "BufTabFill", link = false }).bg
-    local lg = vim.api.nvim_get_hl(0, { name = "BufTabLogo", link = false })
-    local kb = keys_block(fill)
-    vim.api.nvim_set_hl(0, "BufTabLogoArrow", { fg = lg.bg, bg = vim.api.nvim_get_hl(0, { name = "BufKeysIcon", link = false }).bg }) -- logo > keys block
-    return "%#BufTabLogo# " .. logo .. " %#BufTabLogoArrow#\u{e0b0}" .. kb
-  end
   local harp, harp_w = harpoon_block()
-  if #items == 0 then return arrow(false) .. "%=" .. harp end -- no tab yet (a new project on Oil): the logo is still there
+  if #items == 0 then return "%#BufTabFill#%=" .. harp end -- no tab yet (a new project on Oil)
   -- too many tabs for the width: keep the current one and as many neighbours as fit, with < > at the cut ends
   local lo, hi, used = curi, curi, items[curi] and items[curi].w or 0
-  local avail = vim.o.columns - 8 - (KEYS_W + 5) - harp_w -- the keys block takes its width off the tabs
+  local avail = vim.o.columns - 4 - harp_w -- 4: room for the ‹ › arrows
   if _G.tab_first then
     -- scrolled by hand (SPC [ / ], or a click on ‹ ›): start at that tab and fill to the right; switching buffer follows again
     lo = math.max(1, math.min(_G.tab_first, #items))
@@ -2901,7 +2807,7 @@ function _G.buffer_tabline()
     end
   end
   _G.tab_lo, _G.tab_count = lo, #items
-  local out = { arrow(items[lo].active) .. (lo > 1 and "%1@v:lua.buffer_tab_arrow@ \u{2039}%X" or "") }
+  local out = { (lo > 1 and "%1@v:lua.buffer_tab_arrow@ \u{2039}%X" or "") }
   for i = lo, hi do
     local it = items[i]
     local base = it.active and "%#BufTabSel#" or "%#BufTab#"
@@ -2915,9 +2821,8 @@ end
 vim.api.nvim_create_autocmd({ "BufEnter", "BufAdd", "BufDelete", "BufWipeout", "BufModifiedSet", "BufFilePost", "VimResized", "DiagnosticChanged" }, {
   callback = function() vim.schedule(function() vim.cmd.redrawtabline() end) end,
 })
-vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, { callback = function() vim.schedule(function() vim.cmd.redrawtabline() end) end }) -- the logo colour
 vim.opt.showtabline = 0 -- hidden by default; SPC t t shows it
--- SPC t t: hide / show the whole top row (logo, keys, tabs, harpoon slots); the content is kept, only the row is turned off
+-- SPC t t: hide / show the whole top row (tabs, harpoon slots); the content is kept, only the row is turned off
 map("n", "<leader>tt", function()
   vim.o.showtabline = vim.o.showtabline == 0 and 2 or 0
   vim.cmd.redraw()
