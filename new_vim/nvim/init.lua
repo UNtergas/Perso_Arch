@@ -2147,6 +2147,23 @@ map("n", "<leader>[", function() _G.buffer_tab_scroll(-3) end, { desc = "Scroll 
 map("n", "<leader>]", function() _G.buffer_tab_scroll(3) end, { desc = "Scroll tabs right" })
 map("n", "<leader>bS", "<cmd>wall<cr>", { desc = "Save all buffers" })
 map("n", "<leader>fR", function() Snacks.rename.rename_file() end, { desc = "Rename file (updates imports)" })
+-- SPC f d: fuzzy-find a folder in the project (fd, .gitignore respected, .git skipped); Enter opens it in Oil
+map("n", "<leader>fd", function()
+  local fd = vim.fn.executable("fd") == 1 and "fd" or "fdfind"
+  local actions, state = require("telescope.actions"), require("telescope.actions.state")
+  require("telescope.builtin").find_files({
+    prompt_title = "Find folder",
+    find_command = { fd, "--type", "d", "--hidden", "--exclude", ".git", "--exclude", "node_modules" },
+    attach_mappings = function(bufnr)
+      actions.select_default:replace(function()
+        local entry = state.get_selected_entry()
+        actions.close(bufnr)
+        if entry then require("oil").open(vim.fn.fnamemodify(entry.path or entry[1], ":p")) end
+      end)
+      return true
+    end,
+  })
+end, { desc = "Find folder (open in Oil)" })
 -- Alt-Up / Alt-Down move the line (normal, insert) or the selected lines (visual) up / down, like VSCode; a count moves further
 -- (3 Alt-Down), the moved lines are re-indented to fit their new place, and nothing happens at the first / last line
 map("n", "<M-Down>", "<Cmd>silent! execute 'move .+' . v:count1<CR>==", { desc = "Move line down" })
