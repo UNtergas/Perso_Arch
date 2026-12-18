@@ -157,7 +157,7 @@ Closing the last window of a session ends it.
 
 ## Copy mode and clipboard
 
-`Alt-e v` enters copy mode (`Alt-e PageUp` enters it and scrolls up a page). `q`, `Esc` or `Ctrl-c` leaves.
+`Alt-e v` enters copy mode (`Alt-e PageUp` enters it and scrolls up a page). Copy mode stays open until you leave it on purpose: `q`, or `Alt-e v` again. `Esc` and `Ctrl-c` only clear the selection (like leaving visual mode in vim), and copying and scrolling back to the bottom do not leave it either.
 The mode uses vi keys. Selecting and copying:
 
 | Keys | Does |
@@ -169,11 +169,12 @@ The mode uses vi keys. Selecting and copying:
 | `yy` / `yiw` / `yi'` `yi"` ``yi` `` | Yank the line / the word / the text inside the quotes straight to the system clipboard, without a selection first (`y` alone with nothing selected waits for the next key; with a selection it yanks as before) |
 | `Ctrl-v` | Block (rectangle) selection |
 | `o` | Jump to the other end of the selection |
-| `y` | Copy to the system clipboard and leave (`wl-copy` on Wayland, `xclip` on X11) |
-| `Enter` or `Ctrl-j` | Copy to tmux's own buffer only and leave |
-| `A` | Append the selection to the buffer and leave |
-| `D` | Copy from the cursor to the end of the line and leave |
-| `Esc` | Leave (the config binds it to cancel) |
+| `y` | Copy to the system clipboard and stay in copy mode, the selection is cleared and a `copied` note shows (`wl-copy` on Wayland, `xclip` on X11) |
+| `Enter` or `Ctrl-j` | Copy to tmux's own buffer only, stay |
+| `A` | Append the selection to the buffer, stay |
+| `D` | Copy from the cursor to the end of the line, stay |
+| `Esc` / `Ctrl-c` | Clear the selection (stop selecting), stay in copy mode |
+| `q` | Leave copy mode. `Alt-e v` leaves too |
 
 Moving and searching in copy mode:
 
@@ -186,7 +187,7 @@ Moving and searching in copy mode:
 | `H` `M` `L` | Top / middle / bottom line of the screen |
 | `{` / `}` | Previous / next paragraph |
 | `%` | Matching bracket |
-| `Ctrl-u` / `Ctrl-d` | Half page up / down |
+| `Alt-k` / `Alt-j`, or `Ctrl-u` / `Ctrl-d` | Half page up / down (`Alt-k` / `Alt-j` are the same keys as in nvim) |
 | `Ctrl-b` / `Ctrl-f` | Page up / down |
 | `Ctrl-y` / `Ctrl-e` | Scroll one line up / down |
 | `[` / `]` | Scroll down / up one line; hold to repeat (no prefix in copy mode) |
@@ -212,10 +213,10 @@ The mouse is on.
 |---|---|
 | Click a pane | Focus it |
 | Click a window tab | Switch to that window |
-| Wheel over a pane | Scroll the history (enters copy mode); over a full-screen app such as nvim it is sent to the app |
+| Wheel over a pane | Scroll up enters copy mode and leaves it by itself when you scroll back to the bottom (like a normal terminal), with the relative line numbers shown; `Alt-e v` is the sticky way in; over a full-screen app such as nvim the wheel is sent to the app |
 | Wheel over the status bar | Previous / next window |
-| Drag inside a pane | Select text; releasing copies it to tmux's buffer (use `y` in copy mode to be sure it reaches the system clipboard) |
-| Double-click / triple-click | Select a word / a line (and copy) |
+| Drag inside a pane | Does not start copy mode from a normal pane (use `Alt-e v`, or `Shift`+drag for the terminal's own selection). Inside copy mode it selects text; releasing copies it to tmux's buffer and keeps copy mode open (use `y` in copy mode to be sure it reaches the system clipboard) |
+| Double-click / triple-click | In copy mode: select a word / a line and copy it (copy mode stays open). Does nothing in a normal pane |
 | Drag a border | Resize the panes |
 | Right-click a pane / a tab / the left of the status bar | Menus (pane actions, window actions, session actions) |
 

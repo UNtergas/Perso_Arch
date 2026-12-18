@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # copy-quote.sh <single|double|back> <pane_id> [yank]
 # Copy mode "inner quotes" text object (vim's i' i" i`): selects the text between the quote pair around the cursor on this line
-# (or the next pair after it, like vim); with `yank` it also copies it to the system clipboard and leaves copy mode.
+# (or the next pair after it, like vim); with `yank` it also copies it to the system clipboard (copy mode stays open).
 # tmux has no text objects, so the span is computed here and the cursor / selection are driven with send -X.
 exec python3 -I - "$@" <<'PY'
 import subprocess, sys
@@ -28,5 +28,5 @@ def right(n):
     if n > 0: tmux("send-keys", "-t", pane, "-N", str(n), "-X", "cursor-right")
 send("clear-selection"); send("start-of-line"); right(a)
 send("begin-selection"); right(b - a)
-if yank: send("copy-pipe-and-cancel", "wl-copy 2>/dev/null || xclip -selection clipboard")
+if yank: send("copy-pipe", "wl-copy 2>/dev/null || xclip -selection clipboard")
 PY

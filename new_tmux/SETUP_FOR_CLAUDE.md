@@ -65,7 +65,7 @@ An old default server can be replaced after the user has finished and exited all
 5. Enable relative line numbers by default: the config must contain `setw -g copy-mode-line-numbers relative`.
    On the target server, verify `tmux show-options -gwv copy-mode-line-numbers` prints `relative`.
    Enter copy mode with **Alt-e then v**: line numbers should be relative to the cursor, making `5k` / `3j` easy.
-   Mouse-entered copy mode keeps line numbers hidden by tmux design.
+   Copy mode entered straight from a mouse event has no line numbers, so the wheel binding enters it through `run-shell` (see tmux.conf).
 6. Check: the status is 2 rows (row 1 the statusline, row 2 the top edge), `Alt-e b` toggles row 2, and with a split
    the part of row 2 over the active pane is dark. The prefix is `Alt-e` (see `KEY_GUIDE.md`).
 

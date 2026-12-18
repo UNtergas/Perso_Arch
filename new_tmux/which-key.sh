@@ -15,7 +15,7 @@ c2=("Layout" "a 1|preset: big left | 2 stacked right" "a 2|preset: big top | 2 b
     "C|fill the row, again restores" "[  ]|consume / expel from a column")
 c3=("Windows" "N|new window" "o  p|previous / next window" "<  >|move window left / right" ".|move window to an index"
     ",|rename window" "e 1..9|jump to window N" "w|tree of sessions and windows" "J  K|send / pull a pane" "&|close the window")
-c4=("Session" "d|session picker" "(  )|previous / next session" "\$  X|rename / close session" "Q|detach" "v|copy mode"
+c4=("Session" "d|session picker" "(  )|previous / next session" "\$  X|rename / close session" "Q|detach" "v|copy mode (q or v again leaves)"
     "g|notifications" "r|resize mode" "R|reload ~/.tmux.conf" ":|command line" "?|every key binding")
 CELL=46 KEYW=7 # width of one column, and of its right-aligned key
 
