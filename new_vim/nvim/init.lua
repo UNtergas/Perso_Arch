@@ -133,6 +133,7 @@ vim.api.nvim_create_autocmd("ColorScheme", { callback = function() vim.schedule(
 vim.opt.wrap = true
 vim.opt.linebreak = true
 vim.opt.breakindent = true
+vim.opt.swapfile = false -- no swap files: no "swap file found" prompts (undofile keeps undo history)
 vim.opt.undofile = true
 
 -- Folding: treesitter folds, arrow in the gutter on the line a fold starts
@@ -665,6 +666,9 @@ require("lazy").setup({
 	},
 
       completion = {
+        -- tsserver needs more than blink's default 100 ms to resolve an item's auto-import edit; on timeout the item was inserted
+        -- as-is, without its import line
+        accept = { resolve_timeout_ms = 2000 },
         -- the menu shows, but nothing is selected: Enter inserts a newline. The first Tab (or C-j) selects the first item and puts it in
         -- the text right away (auto_insert); Tab again goes to the next one, which replaces it; Enter keeps it
         list = { selection = { preselect = false, auto_insert = true } },
@@ -837,9 +841,9 @@ require("lazy").setup({
           m("gr", "<cmd>Lspsaga finder ref<cr>", "Show references (Lspsaga)")
           m("gi", vim.lsp.buf.implementation, "Go to implementation")
           m("K", "<cmd>Lspsaga hover_doc<cr>", "Hover docs (Lspsaga)")
-          m("<leader>cr", "<cmd>Lspsaga rename<cr>", "Rename symbol (Lspsaga)")
+          m("<leader>cr", vim.lsp.buf.rename, "Rename symbol")
           m("<leader>ca", function() _G.code_action() end, "Code action", { "n", "v" })
-          m("<leader>rn", "<cmd>Lspsaga rename<cr>", "Rename symbol (Lspsaga)")
+          m("<leader>rn", vim.lsp.buf.rename, "Rename symbol")
           m("<leader>d", "<cmd>Lspsaga show_line_diagnostics<cr>", "Line diagnostics (Lspsaga)")
         end,
       })
@@ -2832,22 +2836,23 @@ vim.opt.tabline = "%{%v:lua.buffer_tabline()%}"
 -- cowboy: after LIMIT hjkl/arrow/+/- presses in a row (each less than GAP ms after the previous one, no count), the key is
 -- blocked. Blocked presses count as activity, so holding a key stays blocked until you let go for GAP ms; there is no
 -- periodic release. Use w b f t / } instead. A count (5j) resets it; nofile buffers (Oil, pickers) are exempt.
-local LIMIT, GAP = 8, 300
-for _, key in ipairs({ "h", "j", "k", "l", "+", "-", "<Left>", "<Down>", "<Up>", "<Right>" }) do
-  local count, last = 0, 0
-  vim.keymap.set("n", key, function()
-    local now = vim.uv.now()
-    if vim.v.count > 0 or now - last > GAP then count = 0 end
-    last = now
-    if count >= LIMIT and vim.bo.buftype ~= "nofile" then
-      -- expr maps run under textlock: nvim-notify opens a window, so defer it
-      vim.schedule(function() vim.notify("Hold it Cowboy! 🤠", vim.log.levels.WARN, { icon = "🤠", id = "cowboy" }) end)
-      return ""
-    end
-    count = count + 1
-    return key
-  end, { expr = true, silent = true })
-end
+-- TEMPORARILY OFF (commented out); uncomment the block below to bring it back.
+-- local LIMIT, GAP = 8, 300
+-- for _, key in ipairs({ "h", "j", "k", "l", "+", "-", "<Left>", "<Down>", "<Up>", "<Right>" }) do
+--   local count, last = 0, 0
+--   vim.keymap.set("n", key, function()
+--     local now = vim.uv.now()
+--     if vim.v.count > 0 or now - last > GAP then count = 0 end
+--     last = now
+--     if count >= LIMIT and vim.bo.buftype ~= "nofile" then
+--       -- expr maps run under textlock: nvim-notify opens a window, so defer it
+--       vim.schedule(function() vim.notify("Hold it Cowboy! 🤠", vim.log.levels.WARN, { icon = "🤠", id = "cowboy" }) end)
+--       return ""
+--     end
+--     count = count + 1
+--     return key
+--   end, { expr = true, silent = true })
+-- end
 
 -- :Theme <name> switches the colour scheme for this session (the one at startup is tender).
 -- koda-<variant>: dark light moss glade. onedark-<style>: dark darker cool deep warm warmer light.
