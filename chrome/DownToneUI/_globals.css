@@ -4,14 +4,14 @@
 
  * {
  --dtui-theme-color-scheme: dark;
- --dtui-theme-main-color: 40, 40, 40;         
- --dtui-theme-secondary-color: 55, 55, 55;    
- --dtui-theme-accent-color: 58, 104, 175;     
- --dtui-theme-text-color: 230, 230, 230;      
+ --dtui-theme-main-color: 27, 26, 26;         
+ --dtui-theme-secondary-color: 44, 42, 40;    
+ --dtui-theme-accent-color: 94, 128, 153;    
+ --dtui-theme-text-color: 212, 206, 196;     
 
  --dtui-theme-accent-low-alpha: 0.5;
  --dtui-theme-accent-mid-alpha: 0.75;
- --dtui-theme-accent-high-contrast: hsl(219, 100.0%, 77.5%);
+ --dtui-theme-accent-high-contrast: hsl(208, 31%, 66.5%);
  --dtui-theme-text-low-alpha: 0.4;            
  --dtui-theme-text-mid-alpha: 0.7;
 
