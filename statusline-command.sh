@@ -34,49 +34,43 @@ EOF2
 [ -z "$cwd" ] && cwd=$(printf '%s' "$input" | sed -n 's/.*"current_dir"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
 [ -z "$cwd" ] && cwd="$PWD"
 
-# af-magic palette (+ extra roles)
-DASH="\033[38;5;237m"; PATH_C="\033[38;5;32m"
-GIT_PAREN="\033[38;5;75m"; GIT_BRANCH="\033[38;5;78m"; GIT_DIRTY="\033[38;5;214m"
-PROMPT_C="\033[38;5;105m"; USER_C="\033[38;5;237m"
-MODEL_C="\033[38;5;141m"; EFFORT_C="\033[38;5;180m"; COST_C="\033[38;5;108m"; LABEL_C="\033[38;5;244m"
-RESET="\033[0m"
+# Flat line in the tmux/nvim palette: one line on the terminal background.
+fg() { printf '\033[38;2;%d;%d;%dm' "$1" "$2" "$3"; }
+TX=$(fg 212 206 196); DIM=$(fg 153 145 135); DIMMER=$(fg 98 91 83)   # #d4cec4 #999187 #625b53
+BLUE=$(fg 143 171 196); CREAM=$(fg 230 214 186)                      # #8fabc4 #e6d6ba
+GREEN=$(fg 134 189 128); ORANGE=$(fg 210 154 92); RED=$(fg 217 133 120)
+RESET=$'\033[0m'
+SEP="${DIMMER}│${TX}"
 
-# Color a percentage: <50 green, 50-79 orange, >=80 red.
-pct_color() { case 1 in
-  $(( $1 >= 80 )) ) printf '\033[38;5;196m';;
-  $(( $1 >= 50 )) ) printf '\033[38;5;214m';;
-  *) printf '\033[38;5;108m';;
-esac; }
+# Colour a percentage: <50 green, 50-79 orange, >=80 red.
+pct_color() { if [ "$1" -ge 80 ]; then printf '%s' "$RED"; elif [ "$1" -ge 50 ]; then printf '%s' "$ORANGE"; else printf '%s' "$GREEN"; fi; }
 
 # git branch + dirty state (read-only)
-git_info=""
+git_seg=""
 if git -C "$cwd" --no-optional-locks rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   branch=$(git -C "$cwd" --no-optional-locks symbolic-ref --short HEAD 2>/dev/null \
         || git -C "$cwd" --no-optional-locks rev-parse --short HEAD 2>/dev/null)
   if [ -n "$branch" ]; then
     dirty=""
-    [ -n "$(git -C "$cwd" --no-optional-locks status --porcelain 2>/dev/null)" ] && dirty="${GIT_DIRTY}*"
-    git_info=" ${GIT_PAREN}(${GIT_BRANCH}${branch}${dirty}${RESET}${GIT_PAREN})${RESET}"
+    [ -n "$(git -C "$cwd" --no-optional-locks status --porcelain 2>/dev/null)" ] && dirty="${ORANGE}*"
+    git_seg=" ${GREEN} ${branch}${dirty}"
   fi
 fi
 
 # $HOME -> ~ (literal, no re-expansion)
 if [ "${cwd#$HOME}" != "$cwd" ]; then display_path="~${cwd#$HOME}"; else display_path="$cwd"; fi
 
-cols=$(tput cols 2>/dev/null || echo 80)
-dashes=$(printf '%*s' "$cols" '' | tr ' ' '-')
-
 # Segments (each omitted if its field is empty)
-model_seg=""; [ -n "$model" ] && model_seg=" ${MODEL_C}${model}${RESET}"
+out="${TX}${display_path}${git_seg}"
+[ -n "$model$effort" ] && out="${out}  ${SEP} ${CREAM}${model}${DIM}${effort:+ $effort}"
+use=""
+[ -n "$ctx" ]   && use="${use} ${DIM}ctx $(pct_color "$ctx")${ctx}%"
+[ -n "$five" ]  && use="${use}  ${DIM}5h $(pct_color "$five")${five}%"
+[ -n "$seven" ] && use="${use}  ${DIM}7d $(pct_color "$seven")${seven}%"
+[ -n "$use" ] && out="${out}  ${SEP}${use}"
+cost_seg=""
+[ -n "$cost" ] && cost_seg=" ${DIM}\$${TX}${cost}"
+[ -n "$added$removed" ] && cost_seg="${cost_seg} ${GREEN}+${added:-0}${DIM}/${RED}-${removed:-0}"
+[ -n "$cost_seg" ] && out="${out}  ${SEP}${cost_seg}"
 
-info_seg=""
-[ -n "$effort" ]  && info_seg="${info_seg}  ${LABEL_C}eff:${RESET}${EFFORT_C}${effort}${RESET}"
-[ -n "$ctx" ]     && info_seg="${info_seg}  ${LABEL_C}ctx:${RESET}$(pct_color "$ctx")${ctx}%${RESET}"
-[ -n "$five" ]    && info_seg="${info_seg}  ${LABEL_C}5h:${RESET}$(pct_color "$five")${five}%${RESET}"
-[ -n "$seven" ]   && info_seg="${info_seg}  ${LABEL_C}7d:${RESET}$(pct_color "$seven")${seven}%${RESET}"
-[ -n "$cost" ]    && info_seg="${info_seg}  ${COST_C}\$${cost}${RESET}"
-[ -n "$added$removed" ] && info_seg="${info_seg} ${COST_C}+${added:-0}/-${removed:-0}${RESET}"
-
-# Line 1: separator. Line 2: path + git. Line 3: prompt + model + effort/usage.
-printf "${DASH}%s${RESET}\n${PATH_C}%s${RESET}%b\n${PROMPT_C}»${RESET}%b%b\n" \
-  "$dashes" "$display_path" "$git_info" "$model_seg" "$info_seg"
+printf '%s%s\n' "$out" "$RESET"
