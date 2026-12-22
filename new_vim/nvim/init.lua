@@ -148,6 +148,20 @@ vim.opt.fillchars = { fold = " ", eob = "~" }
 -- the ~ below the last line: the theme paints it almost the background colour, so give it a dark grey that shows
 vim.api.nvim_create_autocmd("ColorScheme", { callback = function() vim.api.nvim_set_hl(0, "EndOfBuffer", { fg = "#69676c" }) end })
 
+-- LSP snippets (auto-import completions like `import { a, b, }`) leave a tabstop session open; its active tabstop is
+-- linked to Visual, so a stale blue "selection" stayed on the line. End the session when leaving insert / select mode,
+-- and draw the tabstops as a faint underline instead of the selection colour.
+vim.api.nvim_create_autocmd("ModeChanged", {
+  pattern = "[is]:n",
+  callback = function() if vim.snippet.active() then vim.snippet.stop() end end,
+})
+local function snippet_colors()
+  vim.api.nvim_set_hl(0, "SnippetTabstop", {})
+  vim.api.nvim_set_hl(0, "SnippetTabstopActive", { underline = true, sp = "#8fabc4" })
+end
+snippet_colors()
+vim.api.nvim_create_autocmd("ColorScheme", { callback = function() vim.schedule(snippet_colors) end })
+
 -- current line: a faint band, only a small step up from the page (#1b1a1a). Picker lists keep the stronger
 -- grey, since their selected row is drawn with CursorLine too.
 vim.opt.cursorline = true
@@ -2727,6 +2741,7 @@ vim.api.nvim_create_autocmd("BufEnter", { callback = function() _G.tab_first = n
 do
   local ns_icons = vim.api.nvim_create_namespace("buffer_manager_icons")
   local icon_hl = {}
+  local menu_names = {} -- per menu buffer: line text -> buffer id, from the plugin's list as it was when the menu opened
   local function draw(buf)
     if not vim.api.nvim_buf_is_valid(buf) then return end
     local ok, devicons = pcall(require, "nvim-web-devicons")
@@ -2744,6 +2759,11 @@ do
           end
           vim.api.nvim_buf_set_extmark(buf, ns_icons, row - 1, 0, { virt_text = { { icon .. " ", group } }, virt_text_pos = "inline" })
         end
+        -- a buffer with unsaved changes: a yellow dot at the right edge (the name itself is coloured by BufferManagerModified)
+        local target = (menu_names[buf] or {})[line]
+        if target and vim.api.nvim_buf_is_valid(target) and vim.bo[target].modified then
+          vim.api.nvim_buf_set_extmark(buf, ns_icons, row - 1, 0, { virt_text = { { " \u{25cf} ", "BufMenuModified" } }, virt_text_pos = "right_align" })
+        end
       end
     end
   end
@@ -2751,6 +2771,13 @@ do
     pattern = "buffer_manager",
     callback = function(ev)
       vim.schedule(function()
+        local names, marks = {}, require("buffer_manager").marks
+        for i, l in ipairs(vim.api.nvim_buf_get_lines(ev.buf, 0, -1, false)) do
+          if marks[i] then names[l] = marks[i].buf_id end
+        end
+        menu_names[ev.buf] = names
+        vim.api.nvim_set_hl(0, "BufMenuModified", { fg = "#e0d48e", bold = true })
+        vim.api.nvim_set_hl(0, "BufferManagerModified", { fg = "#e0d48e" }) -- the whole name of an unsaved buffer
         draw(ev.buf) -- the plugin fills the lines right after setting the filetype
         -- the tab numbers: a readable blue (the colour of the statusline's normal-mode block), the current line's number brighter and bold
         vim.api.nvim_set_hl(0, "BufMenuNr", { fg = "#8fabc4" })
