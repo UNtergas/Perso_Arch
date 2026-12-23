@@ -2009,17 +2009,39 @@ end
 function _G.window_number(win)
   for i, w in ipairs(numbered_wins()) do if w == win then return i end end
 end
+local big_digits = {
+  { ".#.", "##.", ".#.", ".#.", "###" }, { "###", "..#", "###", "#..", "###" }, { "###", "..#", "###", "..#", "###" },
+  { "#.#", "#.#", "###", "..#", "..#" }, { "###", "#..", "###", "..#", "###" }, { "###", "#..", "###", "#.#", "###" },
+  { "###", "..#", "..#", "..#", "..#" }, { "###", "#.#", "###", "#.#", "###" }, { "###", "#.#", "###", "..#", "###" },
+}
 local function pick_window()
   local wins = numbered_wins()
   local labels = {}
   for i, w in ipairs(wins) do
     if i > 9 then break end
     local buf = vim.api.nvim_create_buf(false, true)
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "       ", "   " .. i .. "   ", "       " })
     local width, height = vim.api.nvim_win_get_width(w), vim.api.nvim_win_get_height(w)
+    -- a block digit (3x5 pixels, two columns wide each, two pixel rows per text row via half blocks) in a 10x5 box; a small window
+    -- gets the plain 7x3 label
+    local lw, lh, lines = 7, 3, { "       ", "   " .. i .. "   ", "       " }
+    if width >= 12 and height >= 6 then
+      lw, lh, lines = 10, 5, { string.rep(" ", 10) }
+      local d = big_digits[i]
+      for r = 1, 5, 2 do
+        local row = ""
+        for c = 1, 3 do
+          local top, bot = d[r]:sub(c, c) == "#", r + 1 <= 5 and d[r + 1]:sub(c, c) == "#"
+          local ch = (top and bot) and "\u{2588}" or top and "\u{2580}" or bot and "\u{2584}" or " "
+          row = row .. ch .. ch
+        end
+        lines[#lines + 1] = "  " .. row .. "  "
+      end
+      lines[#lines + 1] = string.rep(" ", 10)
+    end
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
     local label = vim.api.nvim_open_win(buf, false, {
-      relative = "win", win = w, width = 7, height = 3, style = "minimal", focusable = false, zindex = 250,
-      row = math.max(0, math.floor(height / 2) - 1), col = math.max(0, math.floor(width / 2) - 3),
+      relative = "win", win = w, width = lw, height = lh, style = "minimal", focusable = false, zindex = 250,
+      row = math.max(0, math.floor((height - lh) / 2)), col = math.max(0, math.floor((width - lw) / 2)),
     })
     vim.wo[label].winhighlight = "Normal:WindowNumber"
     labels[#labels + 1] = label
@@ -2035,6 +2057,7 @@ for i = 1, 9 do
   map("n", "<C-w>" .. i, function() local w = numbered_wins()[i]; if w then vim.api.nvim_set_current_win(w) end end, { desc = "Focus window " .. i })
 end
 map("n", "<C-w>q", pick_window, { desc = "Number the windows, press a number to jump" })
+map("n", "<C-w><C-q>", pick_window, { desc = "Number the windows, press a number to jump" })
 -- ctrl+w ctrl+w: close buffer, ctrl+w a: close all buffers
 map("n", "<C-w><C-w>", function() Snacks.bufdelete() end, { desc = "Close buffer" })
 map("n", "<C-w>a", function() Snacks.bufdelete.all() end, { desc = "Close all buffers" })
@@ -2139,6 +2162,11 @@ end, { desc = "Resize mode (h/j/k/l, = equal, Esc)" })
 -- C-w \ splits side by side, C-w - splits stacked (like tmux: \ side by side, - stacked)
 map("n", "<C-w>\\", "<cmd>rightbelow vsplit<cr>", { desc = "Split side by side" })
 map("n", "<C-w>-", "<cmd>rightbelow split<cr>", { desc = "Split stacked" })
+-- the same in Visual mode: the maps above are Normal-mode only, so C-w + / - / < / > / _ / | / s / v still did the built-in resize and
+-- split there. Visual mode now behaves like Normal mode (leaves the selection, then acts).
+for _, k in ipairs({ "<", ">", "+", "_", "|", "s", "v", "S", "<C-s>", "<C-v>", "T" }) do map("x", "<C-w>" .. k, "<Nop>", { desc = "Disabled" }) end
+map("x", "<C-w>-", "<Esc><cmd>rightbelow split<cr>", { desc = "Split stacked" })
+map("x", "<C-w>\\", "<Esc><cmd>rightbelow vsplit<cr>", { desc = "Split side by side" })
 
 -- leader (SPC) maps, Doom style
 map("n", "<leader><leader>", tb("find_files"), { desc = "Find file in project" })
